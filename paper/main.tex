@@ -221,6 +221,24 @@ optimal a solution can at most be.
 and 9 keys of the real instance) we enumerate all $9!=362{,}880$ permutations
 and compare.
 
+\emph{Exact MILP baseline.} To test whether an exact solver is a realistic
+alternative, we linearize \eqref{eq:qap} with the Kaufman--Broeckx
+formulation~\cite{kaufman1978}: $n^2$ binary $X_{ik}$ and $n^2$ continuous
+$w_{ik}\ge0$ that carry the interaction cost of symbol $i$ on key $k$,
+\begin{align}
+\min\ &\sum_{i,k}a_{ik}X_{ik}+\sum_{i,k}w_{ik}\nonumber\\
+\text{s.t.}\ &M_{ik}X_{ik}+\sum_{j,l}q_{ijkl}X_{jl}-w_{ik}\le M_{ik}\quad\forall i,k,
+\end{align}
+plus the assignment constraints, where $q_{ijkl}=\tfrac12 g_{ij}d_{kl}$ and
+$M_{ik}=\sum_{j,l}q_{ijkl}$. We solve it with HiGHS (via SciPy) on random
+sub-instances of growing size $n$, with a time limit of \milpLim{}\,s.
+
+\emph{Relearning cost.} A typist who switches layout must relearn every moved
+key. We add a penalty $\lambda$ to $a_{ik}$ whenever $k$ is not the key of
+symbol $i$ in a reference layout (Turkish-F or Turkish-Q). The problem stays a
+QAP, so RoTS (started from the reference layout) solves it unchanged; varying
+$\lambda$ traces the trade-off between effort and the number of moved symbols.
+
 % ==========================================================================
 \section{Experimental Setup}
 \emph{Data.} We sampled \nArticles{} featured and good articles of the Turkish
@@ -272,7 +290,14 @@ against \costFTrain{} for Turkish-F. On the held-out text the costs are
 \impF\% less than Turkish-F and \impQ\% less than Turkish-Q. Train and test
 costs differ by only \trainTestGap\%, so the layout does not overfit the
 training articles: \nTrainSym{}\,M symbols estimate letter and bigram
-frequencies well.
+frequencies well. To check that this is not luck of one split, we repeated the
+whole pipeline (counting, RoTS, evaluation) for \nSplits{} further random
+train/test splits: the gain over Turkish-F was \robFmean\% $\pm$ \robFstd\%
+(never below \robFmin\%) and over Turkish-Q \robQmean\% $\pm$ \robQstd\%, and
+test cost was never more than \robGenMax\% above training cost. Resampling the
+test articles with replacement (2000 bootstrap samples) gives 95\% confidence
+intervals of [\ciFlo, \ciFhi]\% for the gain over Turkish-F and
+[\ciQlo, \ciQhi]\% over Turkish-Q.
 
 The Hungarian solution, optimal for the linear part, is \gapHung\% worse than the
 best layout once bigrams are counted. The bigram term therefore matters and the
@@ -315,6 +340,26 @@ but not a proof, that the layout is optimal or very close to optimal for our
 model. Closing the gap would need stronger bounds (e.g.\ semidefinite or
 Lagrangean relaxations~\cite{karrenbauer2014}).
 
+\emph{Can an exact solver do better?} Fig.~\ref{fig:milp} shows the
+Kaufman--Broeckx MILP. It proves optimality up to $n=\milpMaxSolved$
+(\milpMaxSolvedTime\,s), and in \milpAllMatch{} these cases RoTS found the same
+optimum in under a second. But its time grows exponentially: at
+$n=\milpFirstFail$ it stops at the time limit with a \milpFailGap\% gap, and on
+the full problem ($n=34$) its best layout after \milpLim\,s costs \milpFullObj{},
+\milpFullWorse\% worse than RoTS after \rotsFullTime\,s, while its lower bound
+(\milpFullBound) is no better than the Gilmore--Lawler bound. The LP relaxation
+of this linearization is weak, so branch-and-bound must enumerate a huge tree.
+This confirms the choice of a metaheuristic for the full problem, with exact
+methods as a check on small instances.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{milp.pdf}
+\caption{Time to solve sub-instances of size $n$ exactly with the MILP, and
+time of one RoTS run. The MILP stops at the time limit from $n=\milpFirstFail$.}
+\label{fig:milp}
+\end{figure}
+
 \subsection{What changed in the layout}
 \begin{table}[t]
 \caption{Typing statistics on the held-out text.}
@@ -334,6 +379,28 @@ against \homeF\% (F) and \homeQ\% (Q). Turkish-F already does many things
 right: its home row holds the frequent vowels and the most frequent consonants
 (Fig.~\ref{fig:finger}). The optimizer goes further mainly by separating
 letters that often follow each other onto different fingers.
+
+\subsection{How many keys must move?}
+The optimized layout moves almost every symbol, which makes it hard to learn.
+Fig.~\ref{fig:pareto} shows the effort when only a limited number of symbols
+may move. The curve from Turkish-F is steep at first: moving 5 symbols gives
+\famFFive\% of the total possible gain, 10 symbols give \famFTen\% (a
+\famFTenImp\% reduction of effort), and \famFNinety{} symbols are enough for
+90\%. For example, moving only \famFEightMoved{} symbols of Turkish-F gives
+\begin{center}\small
+\famTop\\ \famHome\\ \famBottom
+\end{center}
+with \famFEightImp\% less effort than Turkish-F. From Turkish-Q, 10 moved
+symbols already save \famQTenImp\%. This gives a practical answer to the
+learning-cost objection: most of the gain comes from a few moves.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{pareto.pdf}
+\caption{Effort against the number of symbols moved from Turkish-F or
+Turkish-Q (non-dominated solutions for 15 values of $\lambda$, held-out text).}
+\label{fig:pareto}
+\end{figure}
 
 \begin{figure}[t]
 \centering
@@ -374,16 +441,17 @@ The result must be read with its limits in mind. (i) \emph{The model is a
 proxy.} Effort is a hand-made function of distance, finger and hand; it has
 not been fitted to measured typing times, so ``\impF\% less effort'' is not
 ``\impF\% faster typing''. (ii) \emph{Learning cost.} A new layout must be
-learned; the gain over Turkish-F, which is already well designed, may not
-justify relearning for a fluent F typist, although the gain over Q is large.
+learned. Fig.~\ref{fig:pareto} shows that a few moves give most of the gain,
+but the penalty counts moved symbols only and does not model how hard each
+move is to learn.
 (iii) \emph{The corpus} is encyclopedic text; chat, code or e-mail have other
 statistics (more punctuation, digits and English words). (iv) \emph{Scope.}
 We ignore capital letters, digits and symbols, trigrams, rolls and the thumb,
 and we fixed the key set. (v) \emph{Optimality.} The Gilmore--Lawler bound is
-too weak to prove optimality; the exact sub-instance checks are evidence only.
-Future work could fit the weights to keystroke logs, add a familiarity term
-that keeps letters near their Q or F keys~\cite{feit2021}, and compute
-stronger lower bounds.
+too weak to prove optimality, and the exact MILP only reaches $n=\milpMaxSolved$;
+the sub-instance checks are evidence only. Future work could compute stronger
+lower bounds and test the layouts in a learning study with several
+typists~\cite{feit2021}.
 
 \section*{Code and Data}
 All code, the cached corpus (CC BY-SA 4.0) and the scripts that create every

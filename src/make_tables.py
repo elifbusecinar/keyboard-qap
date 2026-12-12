@@ -80,6 +80,40 @@ nums["sensBestF"] = f"{min(ex['Turkish-F'].values()):.1f}"
 rows = tex_layout(R["best_layout"])
 nums.update({"optTop": rows[0], "optHome": rows[1], "optBottom": rows[2]})
 
+# ---- extension experiments (src/extensions.py)
+X = json.loads((ROOT / "results" / "extensions.json").read_text(encoding="utf-8"))
+rob, bsci = X["robustness"]["summary"], X["robustness"]["bootstrap"]
+nums.update({"nSplits": len(X["robustness"]["splits"]),
+             "robFmean": f"{rob['impF_mean']:.1f}", "robFstd": f"{rob['impF_std']:.1f}",
+             "robFmin": f"{rob['impF_min']:.1f}", "robQmean": f"{rob['impQ_mean']:.1f}",
+             "robQstd": f"{rob['impQ_std']:.1f}", "robGenMax": f"{rob['gen_gap_max']:.1f}",
+             "ciFlo": f"{bsci['impF_ci'][0]:.1f}", "ciFhi": f"{bsci['impF_ci'][1]:.1f}",
+             "ciQlo": f"{bsci['impQ_ci'][0]:.1f}", "ciQhi": f"{bsci['impQ_ci'][1]:.1f}"})
+mil = {r["n"]: r for r in X["milp"]}
+solved = [n for n, r in mil.items() if r["milp"]["status"] == 0]
+nums.update({"milpMaxSolved": max(solved), "milpMaxSolvedTime": f"{mil[max(solved)]['milp']['time']:.0f}",
+             "milpFirstFail": min(n for n in mil if n not in solved),
+             "milpFailGap": f"{100 * mil[min(n for n in mil if n not in solved)]['milp']['gap']:.1f}",
+             "milpFullObj": f"{mil[34]['milp']['obj']:.4f}", "milpFullBound": f"{mil[34]['milp']['bound']:.4f}",
+             "milpFullWorse": f"{100 * (mil[34]['milp']['obj'] - mil[34]['rots']) / mil[34]['rots']:.1f}",
+             "milpFullGap": f"{100 * mil[34]['milp']['gap']:.1f}", "rotsFullTime": f"{mil[34]['rots_time']:.1f}",
+             "milpAllMatch": "all" if all(abs(mil[n]["milp"]["obj"] - mil[n]["rots"]) < 1e-7 for n in solved) else "not all",
+             "milpLim": f"{round(mil[34]['milp']['time'], -1):.0f}"})
+fam = X["familiarity"]
+for base, tag in (("Turkish-F", "F"), ("Turkish-Q", "Q")):
+    d = fam[base]
+    full = d["base_test"] - best["test"]
+    for k in (5, 10):
+        e = min([p["test"] for p in d["points"] if p["moved"] <= k] + [d["base_test"]])
+        nums[f"fam{tag}{'Five' if k == 5 else 'Ten'}"] = f"{100 * (d['base_test'] - e) / full:.0f}"
+        nums[f"fam{tag}{'Five' if k == 5 else 'Ten'}Imp"] = f"{100 * (d['base_test'] - e) / d['base_test']:.0f}"
+    nums[f"fam{tag}Ninety"] = min(p["moved"] for p in d["points"] if d["base_test"] - p["test"] >= 0.9 * full)
+pF8 = min((p for p in fam["Turkish-F"]["points"] if p["moved"] <= 8), key=lambda p: p["test"])
+nums["famFEightMoved"] = pF8["moved"]
+nums["famFEightImp"] = f"{100 * (F['test'] - pF8['test']) / F['test']:.0f}"
+famrows = tex_layout(pF8["layout"])
+nums.update({"famTop": famrows[0], "famHome": famrows[1], "famBottom": famrows[2]})
+
 with (OUT / "numbers.tex").open("w", encoding="utf-8") as f:
     for k, v in nums.items():
         f.write(f"\\newcommand{{\\{k}}}{{{v}}}\n")
