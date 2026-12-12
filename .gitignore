@@ -11,3 +11,4 @@ paper/missfont.log
 paper/*.synctex.gz
 paper/*.fls
 paper/*.fdb_latexmk
+private_texts/

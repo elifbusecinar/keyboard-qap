@@ -1,0 +1,44 @@
+1. familiarity
+  Turkish-F lambda=0.0: moved 29, test 0.8302
+  Turkish-F lambda=0.0005: moved 24, test 0.8325
+  Turkish-F lambda=0.001: moved 24, test 0.8325
+  Turkish-F lambda=0.002: moved 23, test 0.8348
+  Turkish-F lambda=0.003: moved 20, test 0.8394
+  Turkish-F lambda=0.005: moved 17, test 0.8504
+  Turkish-F lambda=0.0075: moved 17, test 0.8504
+  Turkish-F lambda=0.01: moved 15, test 0.8653
+  Turkish-F lambda=0.015: moved 11, test 0.9084
+  Turkish-F lambda=0.02: moved 8, test 0.9620
+  Turkish-F lambda=0.03: moved 2, test 1.1271
+  Turkish-F lambda=0.05: moved 0, test 1.2060
+  Turkish-F lambda=0.08: moved 0, test 1.2060
+  Turkish-F lambda=0.12: moved 0, test 1.2060
+  Turkish-F lambda=0.2: moved 0, test 1.2060
+  Turkish-Q lambda=0.0: moved 31, test 0.8302
+  Turkish-Q lambda=0.0005: moved 31, test 0.8302
+  Turkish-Q lambda=0.001: moved 29, test 0.8324
+  Turkish-Q lambda=0.002: moved 29, test 0.8324
+  Turkish-Q lambda=0.003: moved 27, test 0.8370
+  Turkish-Q lambda=0.005: moved 25, test 0.8454
+  Turkish-Q lambda=0.0075: moved 23, test 0.8572
+  Turkish-Q lambda=0.01: moved 23, test 0.8572
+  Turkish-Q lambda=0.015: moved 15, test 0.9512
+  Turkish-Q lambda=0.02: moved 15, test 0.9512
+  Turkish-Q lambda=0.03: moved 14, test 0.9695
+  Turkish-Q lambda=0.05: moved 8, test 1.1981
+  Turkish-Q lambda=0.08: moved 4, test 1.4940
+  Turkish-Q lambda=0.12: moved 0, test 1.8929
+  Turkish-Q lambda=0.2: moved 0, test 1.8929
+2. MILP
+  n=6: MILP 0.2s status 0 obj 0.10297920599154377 | LP 0.0951 | RoTS 0.1030 in 0.09s | BF 0.10297920599154377
+  n=8: MILP 0.6s status 0 obj 0.22409935287300936 | LP 0.1998 | RoTS 0.2241 in 0.16s | BF 0.22409935287300942
+  n=10: MILP 0.6s status 0 obj 0.24476531693731687 | LP 0.2202 | RoTS 0.2448 in 0.26s | BF None
+  n=12: MILP 1.7s status 0 obj 0.2089189850022256 | LP 0.1768 | RoTS 0.2089 in 0.38s | BF None
+  n=14: MILP 4.7s status 0 obj 0.36506144447705813 | LP 0.3030 | RoTS 0.3651 in 0.55s | BF None
+  n=16: MILP 20.7s status 0 obj 0.348238945882163 | LP 0.2831 | RoTS 0.3482 in 0.72s | BF None
+  n=18: MILP 45.5s status 0 obj 0.29733289385394496 | LP 0.2704 | RoTS 0.2973 in 0.95s | BF None
+  n=20: MILP 300.0s status 1 obj 0.5300723115334405 | LP 0.4503 | RoTS 0.5298 in 1.10s | BF None
+  n=34: MILP 300.7s status 1 obj 0.867272309952094 | LP 0.6565 | RoTS 0.8219 in 4.37s | BF None
+3. robustness
+{'impF_mean': np.float64(31.852978363025944), 'impF_std': np.float64(0.41522996567034764), 'impF_min': np.float64(31.213272064427063), 'impQ_mean': np.float64(56.435691785734875), 'impQ_std': np.float64(0.19869267293539863), 'impQ_min': np.float64(55.96060059590525), 'gen_gap_mean': np.float64(0.6043072599715028), 'gen_gap_max': np.float64(2.1867549906921617)} {'impF_ci': [30.21602698263715, 32.096461702870094], 'impQ_ci': [55.5454355684963, 56.658915309433766]}
+saved results/extensions.json
