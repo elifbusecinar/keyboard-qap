@@ -8,6 +8,8 @@
 \usepackage{xcolor}
 \usepackage{url}
 \usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+\newcommand{\repo}{\url{https://github.com/elifbusecinar/keyboard-qap}}
 \input{generated/numbers.tex}
 \graphicspath{{../figures/}}
 
@@ -69,7 +71,7 @@ corpus with a train/test split. (ii) We implement and compare five methods on
 it, from the Hungarian algorithm on the linear part to robust tabu search, and
 report a lower bound. (iii) We verify the heuristics against the exact optimum
 on sub-instances, and (iv) measure how robust the optimized layout is to the
-choice of the model weights. All code and data are public, and every number
+choice of the model weights. All code and data are available at \repo{}, and every number
 in this paper is produced by it.
 
 % ==========================================================================
@@ -385,7 +387,7 @@ stronger lower bounds.
 
 \section*{Code and Data}
 All code, the cached corpus (CC BY-SA 4.0) and the scripts that create every
-table and figure are in the accompanying repository.
+table and figure are available at \repo{}.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
