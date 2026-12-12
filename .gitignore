@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+data/partial.jsonl
+results/results_quick.json
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.synctex.gz
+paper/*.fls
+paper/*.fdb_latexmk
