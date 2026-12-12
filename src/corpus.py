@@ -25,6 +25,11 @@ ALPHABET = list("abcçdefgğhıijklmnoöprsştuüvyzqwx") + [".", ","]
 SYMBOL_INDEX = {s: i for i, s in enumerate(ALPHABET)}
 
 
+def tr_upper(text: str) -> str:
+    """Turkish-aware upper-casing (i -> İ, ı -> I)."""
+    return text.replace("i", "İ").replace("ı", "I").upper()
+
+
 def tr_lower(text: str) -> str:
     """Turkish-aware lower-casing (I -> ı, İ -> i)."""
     return text.replace("I", "ı").replace("İ", "i").lower()
@@ -34,16 +39,18 @@ CATEGORIES = ("Kategori:Seçkin maddeler", "Kategori:Kaliteli maddeler")
 
 
 def _get(s, params, tries=6):
+    import requests
     for attempt in range(tries):
-        r = s.get(API, params={**params, "format": "json"}, timeout=60)
         try:
+            r = s.get(API, params={**params, "format": "json"}, timeout=60)
             return r.json()
-        except ValueError:  # throttled (HTML error page): back off and retry
+        except (ValueError, requests.exceptions.RequestException):
+            # throttled (HTML error page) or connection reset: back off and retry
             time.sleep(30.0 * (attempt + 1))
     raise RuntimeError("Wikipedia API keeps refusing requests; try again later")
 
 
-def fetch_corpus(n_articles: int = 160, seed: int = 2026, pause: float = 1.5) -> list[dict]:
+def fetch_corpus(n_articles: int = 120, seed: int = 2026, pause: float = 1.5) -> list[dict]:
     """Download long trwiki articles (featured + good articles), once.
 
     The article titles are listed from the two quality categories, a seeded

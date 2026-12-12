@@ -10,7 +10,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import FancyArrowPatch, FancyBboxPatch  # noqa: E402
 
-from corpus import ALPHABET  # noqa: E402
+from corpus import ALPHABET, tr_upper  # noqa: E402
 from layout import POSITIONS, ROW_STAGGER, layout_to_perm  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,7 +42,7 @@ ax.text(1.7, 3.35, f"{(c['train_symbols'] + c['test_symbols']) / 1e6:.1f} M lett
         ha="center", fontsize=10)
 top = sorted(c["freq"].items(), key=lambda kv: -kv[1])[:10]
 for i, (s, f) in enumerate(top):
-    y = 2.95 - i * 0.235
+    y = 3.0 - i * 0.225
     ax.add_patch(plt.Rectangle((1.0, y - 0.08), 1.6 * f / top[0][1], 0.17, color="#4c72b0"))
     ax.text(0.85, y, s, ha="right", va="center", fontsize=10, fontweight="bold")
     ax.text(1.05 + 1.6 * f / top[0][1], y, f"{100 * f:.1f}%", va="center", fontsize=8)
@@ -74,8 +74,10 @@ for k, (r, col) in enumerate(POSITIONS):
     home = r == 1 and col in (0, 1, 2, 3, 6, 7, 8, 9)
     ax.add_patch(plt.Rectangle((x, y), sc * 0.92, sc * 0.92, fc="#ffd9a8" if home else "white", ec="#333333", lw=0.8))
     sym = ALPHABET[inv[k]]
-    ax.text(x + sc * 0.46, y + sc * 0.46, sym.upper() if sym not in ".," else sym, ha="center", va="center",
+    ax.text(x + sc * 0.46, y + sc * 0.46, tr_upper(sym) if sym not in ".," else sym, ha="center", va="center",
             fontsize=9, fontweight="bold")
+ax.add_patch(plt.Rectangle((8.35, 2.38), 0.2, 0.2, fc="#ffd9a8", ec="#333333", lw=0.8))
+ax.text(8.62, 2.48, "home keys (resting fingers)", va="center", fontsize=9)
 cost = {m["method"]: m["test"] for m in R["methods"]}
 best = cost[R["best_method"]]
 F, Q = cost["Turkish-F"], cost["Turkish-Q"]
@@ -85,7 +87,7 @@ lines = [f"effort / keystroke (test):  Q {Q:.3f}   F {F:.3f}   opt {best:.3f}",
          f"same-finger bigrams: {100 * mt['Turkish-F']['same_finger_bigrams']:.1f}% (F) → "
          f"{100 * mt['Optimized']['same_finger_bigrams']:.1f}%"]
 for i, t in enumerate(lines):
-    ax.text(10.45, 1.85 - i * 0.38, t, ha="center", fontsize=10, fontweight="bold" if i == 1 else None)
+    ax.text(10.45, 2.05 - i * 0.42, t, ha="center", fontsize=10, fontweight="bold" if i == 1 else None)
 
 fig.savefig(ROOT / "graphical_abstract.png", dpi=200)
 fig.savefig(ROOT / "graphical_abstract.pdf")

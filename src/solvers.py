@@ -124,17 +124,21 @@ def simulated_annealing(q: QAP, iters: int = 200_000, seed: int = 0,
 
 # --------------------------------------------------------------------------- robust tabu search
 def robust_tabu_search(q: QAP, iters: int = 5000, seed: int = 0,
-                       p0: np.ndarray | None = None, record_every: int = 10) -> dict:
+                       p0: np.ndarray | None = None, record_every: int = 10,
+                       aspiration: int | None = None) -> dict:
     """Taillard's robust tabu search (1991): best non-tabu 2-exchange each step,
     a move is tabu if it puts both units back on locations they held recently,
-    random tenure in [0.9n, 1.1n], aspiration by the best cost found."""
+    random tenure in [0.9n, 1.1n], aspiration by the best cost found, and
+    long-term aspiration (default 2n^2 iterations) for diversification."""
     rng = np.random.default_rng(seed)
     n = q.n
     p = rng.permutation(n) if p0 is None else p0.copy()
     cur = q.cost(p)
     best_p, best = p.copy(), cur
     tabu = np.zeros((n, n), dtype=int)  # tabu[i, k]: iteration until which i may not return to k
+    last = np.zeros((n, n), dtype=int)  # last[i, k]: last iteration at which i left location k
     lo, hi = int(0.9 * n), int(math.ceil(1.1 * n))
+    asp = aspiration if aspiration is not None else 2 * n * n
     iu = np.triu_indices(n, 1)
     trace = []
     t_start = time.perf_counter()
@@ -142,14 +146,22 @@ def robust_tabu_search(q: QAP, iters: int = 5000, seed: int = 0,
         M = q.delta_matrix(p)
         d = M[iu]
         r_all, s_all = iu
-        is_tabu = (tabu[r_all, p[s_all]] > it) & (tabu[s_all, p[r_all]] > it)
-        aspire = cur + d < best - 1e-12
-        allowed = ~is_tabu | aspire
-        if not allowed.any():
-            allowed[:] = True
-        d_masked = np.where(allowed, d, np.inf)
-        m = int(np.argmin(d_masked))
+        # long-term diversification: a move that puts both units on locations they
+        # have not held for `asp` iterations is forced (Taillard's aspiration rule)
+        forced = (it - last[r_all, p[s_all]] > asp) & (it - last[s_all, p[r_all]] > asp)
+        if forced.any():
+            cand = np.flatnonzero(forced)
+            m = int(cand[np.argmin(d[cand])])
+        else:
+            is_tabu = (tabu[r_all, p[s_all]] > it) & (tabu[s_all, p[r_all]] > it)
+            aspire = cur + d < best - 1e-12
+            allowed = ~is_tabu | aspire
+            if not allowed.any():
+                allowed[:] = True
+            m = int(np.argmin(np.where(allowed, d, np.inf)))
         r, s = r_all[m], s_all[m]
+        last[r, p[r]] = it
+        last[s, p[s]] = it
         tabu[r, p[r]] = it + rng.integers(lo, hi + 1)
         tabu[s, p[s]] = it + rng.integers(lo, hi + 1)
         p[r], p[s] = p[s], p[r]

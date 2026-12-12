@@ -1,0 +1,109 @@
+corpus: 886356 train symbols
+LS done
+SA/TS done
+small exact done
+sensitivity done
+{
+ "methods": [
+  {
+   "method": "Turkish-Q",
+   "train": 1.9111382854797359,
+   "test": 1.8929429098911172,
+   "time": 0.0,
+   "gap_best_pct": 132.51778269059062
+  },
+  {
+   "method": "Turkish-F",
+   "train": 1.2232651744609426,
+   "test": 1.2059582675519973,
+   "time": 0.0,
+   "gap_best_pct": 48.82800902964421
+  },
+  {
+   "method": "Hungarian (unigram only)",
+   "train": 1.2466875994575575,
+   "test": 1.2498883346836727,
+   "time": 8.53000001370674e-05,
+   "gap_best_pct": 51.6776878659836
+  },
+  {
+   "method": "Greedy",
+   "train": 1.0301956471288043,
+   "test": 1.0278404253401003,
+   "time": 0.002198600000156148,
+   "gap_best_pct": 25.33829154479966
+  },
+  {
+   "method": "Greedy + 2-swap LS",
+   "train": 0.9305416334230356,
+   "test": 0.9367197673846253,
+   "time": 0.00281509999967966,
+   "gap_best_pct": 13.213930644737125
+  },
+  {
+   "method": "Multi-start LS (1000)",
+   "train": 0.8219320962744905,
+   "test": 0.8302231065961982,
+   "time": 1.2134464999999182,
+   "gap_best_pct": 0.0,
+   "runs": {
+    "best": 0.8219320962744905,
+    "mean": 0.8798091833672338,
+    "std": 0.0452909812329052,
+    "worst": 1.03398709349309
+   }
+  },
+  {
+   "method": "Simulated annealing",
+   "train": 0.8219320962744905,
+   "test": 0.8302231065961982,
+   "time": 5.066321250000056,
+   "gap_best_pct": 0.0,
+   "runs": {
+    "best": 0.8219320962744905,
+    "mean": 0.8259822556712508,
+    "std": 0.006221821039668735,
+    "worst": 0.840501114563132
+   }
+  },
+  {
+   "method": "Robust tabu search",
+   "train": 0.8219320962744905,
+   "test": 0.8302231065961982,
+   "time": 1.274097679999977,
+   "gap_best_pct": 0.0,
+   "runs": {
+    "best": 0.8219320962744905,
+    "mean": 0.8221793936704056,
+    "std": 0.00036619847522514275,
+    "worst": 0.8228867136057059
+   }
+  },
+  {
+   "method": "RoTS w/o diversification",
+   "train": 0.8228867136057059,
+   "test": 0.8324512749311614,
+   "time": 1.3066654700000981,
+   "gap_best_pct": 0.11614308962288993,
+   "runs": {
+    "best": 0.8228867136057059,
+    "mean": 0.8469744332665122,
+    "std": 0.026283747737261567,
+    "worst": 0.9197544150177823
+   }
+  }
+ ],
+ "bounds": {
+  "gilmore_lawler": 0.6717573447967206,
+  "linear_part_only": 0.6565128544670086,
+  "best_known": 0.8219320962744905,
+  "gap_to_glb_pct": 18.2709438113508
+ },
+ "best_layout": [
+  "g,ouöðkscphq",
+  "tiaeýmnrldþf",
+  "jw.üxbvyçz"
+ ],
+ "ts_hits_best": 4,
+ "sa_hits_best": 6
+}

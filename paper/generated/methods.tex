@@ -1,0 +1,17 @@
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & Train & Test & Gap [\%] & Time [s] \\
+\midrule
+Turkish-Q & 1.9111 & 1.8929 & 132.52 & 0.00 \\
+Turkish-F & 1.2233 & 1.2060 & 48.83 & 0.00 \\
+Hungarian (unigram only) & 1.2467 & 1.2499 & 51.68 & 0.00 \\
+Greedy & 1.0302 & 1.0278 & 25.34 & 0.00 \\
+Greedy + 2-swap LS & 0.9305 & 0.9367 & 13.21 & 0.00 \\
+Multi-start LS (1000) & 0.8219 & 0.8302 & 0.00 & 1.21 \\
+Simulated annealing & 0.8219 & 0.8302 & 0.00 & 5.07 \\
+Robust tabu search & 0.8219 & 0.8302 & 0.00 & 1.27 \\
+RoTS w/o diversification & 0.8229 & 0.8325 & 0.12 & 1.31 \\
+\midrule
+Gilmore--Lawler bound & 0.6718 & -- & -- & -- \\
+\bottomrule
+\end{tabular}

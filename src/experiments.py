@@ -16,7 +16,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-from corpus import ALPHABET, fetch_corpus, ngram_counts  # noqa: E402
+from corpus import ALPHABET, fetch_corpus, ngram_counts, tr_upper  # noqa: E402
 from layout import (FINGER_NAMES, LAYOUTS, POSITIONS, ROW_STAGGER, Weights,  # noqa: E402
                     build_qap, layout_to_perm, metrics, perm_to_rows)
 from solvers import (brute_force, gilmore_lawler_bound, greedy, linear_assignment,  # noqa: E402
@@ -26,10 +26,10 @@ from solvers import (brute_force, gilmore_lawler_bound, greedy, linear_assignmen
 ROOT = Path(__file__).resolve().parents[1]
 RES, FIG = ROOT / "results", ROOT / "figures"
 QUICK = "--quick" in sys.argv
-SA_ITERS = 40_000 if QUICK else 300_000
-TS_ITERS = 500 if QUICK else 4000
+SA_ITERS = 40_000 if QUICK else 1_000_000
+TS_ITERS = 500 if QUICK else 20_000
 RUNS = 3 if QUICK else 10
-LS_STARTS = 20 if QUICK else 200
+LS_STARTS = 20 if QUICK else 1000
 
 plt.rcParams.update({"font.size": 8, "font.family": "serif", "axes.linewidth": 0.6,
                      "savefig.bbox": "tight", "savefig.dpi": 300})
@@ -61,11 +61,15 @@ def draw_keyboard(ax, p, u, title):
         sym = ALPHABET[inv[k]]
         x, y = c + ROW_STAGGER[r], -r
         f = freq[inv[k]]
-        ax.add_patch(plt.Rectangle((x + 0.04, y + 0.04), 0.92, 0.92, facecolor=cmap(0.08 + 0.85 * f / vmax),
-                                   edgecolor="#333333", lw=0.5 + (1.2 if (r == 1 and c in (0, 1, 2, 3, 6, 7, 8, 9)) else 0)))
-        ax.text(x + 0.5, y + 0.55, sym.upper() if sym not in ".," else sym, ha="center", va="center",
-                fontsize=9, fontweight="bold")
-        ax.text(x + 0.5, y + 0.2, f"{100 * f:.1f}", ha="center", va="center", fontsize=4.5, color="#333333")
+        lvl = 0.08 + 0.85 * f / vmax
+        ax.add_patch(plt.Rectangle((x + 0.04, y + 0.04), 0.92, 0.92, facecolor=cmap(lvl),
+                                   edgecolor="#333333", lw=0.5))
+        if r == 1 and c in (0, 1, 2, 3, 6, 7, 8, 9):  # home key of a finger
+            ax.plot([x + 0.3, x + 0.7], [y + 0.1, y + 0.1], color="#1f3b73", lw=1.2)
+        tc = "white" if lvl > 0.7 else "black"
+        ax.text(x + 0.5, y + 0.58, tr_upper(sym) if sym not in ".," else sym, ha="center", va="center",
+                fontsize=9, fontweight="bold", color=tc)
+        ax.text(x + 0.5, y + 0.25, f"{100 * f:.1f}", ha="center", va="center", fontsize=4.5, color=tc)
     ax.set_xlim(-0.1, 12.4); ax.set_ylim(-2.1, 1.1); ax.set_aspect("equal"); ax.axis("off")
     ax.set_title(title, fontsize=8.5, loc="left")
 
@@ -107,7 +111,9 @@ def main():
 
     sa_runs = [simulated_annealing(q, iters=SA_ITERS, seed=s) for s in range(RUNS)]
     ts_runs = [robust_tabu_search(q, iters=TS_ITERS, seed=s) for s in range(RUNS)]
-    for label, runs in (("Simulated annealing", sa_runs), ("Robust tabu search", ts_runs)):
+    ts_nodiv = [robust_tabu_search(q, iters=TS_ITERS, seed=s, aspiration=10**12) for s in range(RUNS)]
+    for label, runs in (("Simulated annealing", sa_runs), ("Robust tabu search", ts_runs),
+                        ("RoTS w/o diversification", ts_nodiv)):
         b = min(runs, key=lambda r: r["cost"])
         methods[label] = {"p": b["p"], "cost": b["cost"], "time": float(np.mean([r["time"] for r in runs])),
                           "runs": summarize([r["cost"] for r in runs])}
@@ -183,7 +189,8 @@ def main():
     print("sensitivity done")
 
     # ---- figures ------------------------------------------------------------------------
-    fig, axs = plt.subplots(3, 1, figsize=(3.5, 4.4))
+    fig, axs = plt.subplots(1, 3, figsize=(7.16, 1.45))
+    fig.subplots_adjust(wspace=0.05)
     for ax, (n, p) in zip(axs, (("Turkish-Q", pq), ("Turkish-F", pf), ("Optimized (this work)", p_opt))):
         key = "Optimized" if n.startswith("Opt") else n
         draw_keyboard(ax, p, u_tr, f"{n}: {q_te.cost(p):.3f} effort/keystroke")
@@ -211,11 +218,14 @@ def main():
         ax.bar(xs + (j - 1) * wdt, 100 * np.array(out["metrics_test"][n]["finger_load"]), wdt,
                color=COL[n], label=n)
     ax.set_xticks(xs, FINGER_NAMES); ax.set_ylabel("share of keystrokes [%]")
-    ax.legend(frameon=False, fontsize=6.5, ncol=3); ax.grid(axis="y", alpha=0.25, lw=0.4)
+    ax.set_ylim(0, 31); ax.legend(frameon=False, fontsize=6.5, ncol=3, loc="upper center")
+    ax.grid(axis="y", alpha=0.25, lw=0.4)
     fig.savefig(FIG / "finger_load.pdf"); fig.savefig(FIG / "finger_load.png"); plt.close(fig)
 
     names = list(cross.keys()); cols = list(settings.keys())
-    Mx = np.array([[100 * (cross[a][b] - cross[b][b]) / cross[b][b] for b in cols] for a in names])
+    col_best = {b: min(cross[a][b] for a in names) for b in cols}
+    Mx = np.array([[100 * (cross[a][b] - col_best[b]) / col_best[b] for b in cols] for a in names])
+    out["sensitivity"]["excess_pct"] = {a: dict(zip(cols, Mx[i].tolist())) for i, a in enumerate(names)}
     fig, ax = plt.subplots(figsize=(3.5, 2.1))
     im = ax.imshow(Mx, cmap="Blues", aspect="auto", vmin=0, vmax=np.percentile(Mx, 85))
     for i in range(len(names)):

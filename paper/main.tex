@@ -1,0 +1,393 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\input{generated/numbers.tex}
+\graphicspath{{../figures/}}
+
+\begin{document}
+
+\title{Designing a Turkish Keyboard Layout\\as a Quadratic Assignment Problem}
+
+\author{\IEEEauthorblockN{Elif Buse \c{C}\i{}nar}
+\IEEEauthorblockA{Optimization Term Project, Fall 2026}}
+
+\maketitle
+
+\begin{abstract}
+Which key should each letter go on? We treat this computer engineering
+question as an optimization problem. Thirty-four symbols of written Turkish
+(the 29 letters, q, w, x, the period and the comma) must be placed on the 34
+letter keys of a standard keyboard so that the expected typing effort is as
+small as possible. The effort of a layout has a per-key part (finger travel
+and finger strength) and a per-transition part (same-finger, same-hand and
+row-jump penalties for consecutive keystrokes). Letter and letter-pair
+frequencies are estimated from \nArticles{} Turkish Wikipedia articles. The
+resulting problem is a symmetric Koopmans--Beckmann quadratic assignment
+problem (QAP), which is NP-hard and has $34!\approx3\cdot10^{38}$ feasible
+solutions. We solve it with simulated annealing and robust tabu search,
+compare them with constructive and local-search baselines, bound the optimum
+with the Gilmore--Lawler bound, and check the heuristics against exact
+enumeration on small sub-instances. On held-out text the best layout needs
+\impF\% less modelled effort than the standard Turkish-F layout and \impQ\%
+less than Turkish-Q, and it cuts same-finger bigrams from \sfbF\% to
+\sfbOpt\%. We also measure how much the result depends on the weights of the
+effort model and discuss what the model leaves out.
+\end{abstract}
+
+\begin{IEEEkeywords}
+quadratic assignment problem, keyboard layout, combinatorial optimization,
+tabu search, simulated annealing, Turkish
+\end{IEEEkeywords}
+
+% ==========================================================================
+\section{Introduction}
+A keyboard layout is a one-to-one map from symbols to keys. Typists press
+millions of keys a year, so a layout that wastes finger motion costs time and
+may contribute to strain. Turkish is a good case for this question because
+it already has two national layouts. Turkish-Q is the US QWERTY layout with
+the extra letters (\u{g}, \"u, \c{s}, \i, \"o, \c{c}) added to the right
+edge. Turkish-F was designed in 1955 from letter frequencies of Turkish and
+is the Turkish standard layout, yet most users type on Turkish-Q.
+
+Finding the best layout is hard because the effort depends on pairs of
+letters: whether the letters of the bigram ``\emph{ar}'' are typed by the same
+finger or by alternating hands depends on where \emph{both} letters are.
+Pairwise interaction costs over a permutation give a quadratic assignment
+problem~\cite{koopmans1957}, one of the hardest problems in combinatorial
+optimization~\cite{sahni1976,loiola2007}.
+
+\textbf{Contribution.} (i) We write Turkish layout design as a symmetric QAP
+with an explicit, simple effort model and estimate its data from a Turkish
+corpus with a train/test split. (ii) We implement and compare five methods on
+it, from the Hungarian algorithm on the linear part to robust tabu search, and
+report a lower bound. (iii) We verify the heuristics against the exact optimum
+on sub-instances, and (iv) measure how robust the optimized layout is to the
+choice of the model weights. All code and data are public, and every number
+in this paper is produced by it.
+
+% ==========================================================================
+\section{Related Work}
+Burkard and Offermann~\cite{burkard1977} were the first to design typewriter
+keyboards with the QAP. Light and Anderson~\cite{light1993} used simulated
+annealing for the same task, and Eggers \emph{et al.}~\cite{eggers2003} used an
+ant colony algorithm for a French layout. Karrenbauer and
+Oulasvirta~\cite{karrenbauer2014} solved keyboard QAPs with integer
+programming and branch-and-bound and reported strong lower bounds. The
+largest applied study is the new French AZERTY standard~\cite{feit2021}, where
+a QAP model with ergonomic and familiarity terms led to a national standard.
+Our work follows this line for Turkish, an agglutinative language with
+a very different letter distribution (\emph{a}, \emph{e}, \emph{i}, \emph{n},
+\emph{r}, \emph{l} alone cover almost half of all letters).
+
+The QAP itself was introduced by Koopmans and Beckmann~\cite{koopmans1957}.
+Sahni and Gonzalez~\cite{sahni1976} showed that even approximating it within
+any constant factor is NP-hard. Exact methods use the Gilmore--Lawler
+bound~\cite{gilmore1962,lawler1963} or stronger relaxations inside
+branch-and-bound; instances with $n=30$ needed large computational
+grids~\cite{anstreicher2002}. In practice, metaheuristics are used; robust tabu
+search~\cite{taillard1991} and simulated annealing~\cite{kirkpatrick1983} are
+the classical choices and remain strong baselines on QAPLIB~\cite{burkard1997}.
+
+% ==========================================================================
+\section{Problem Formulation}
+\subsection{Keyboard and effort model}
+We use the 34 letter keys of a standard staggered keyboard: 12 on the top
+row, 12 on the home row and 10 on the bottom row (Fig.~\ref{fig:layouts}).
+Each key $k$ has a position $x_k\in\mathbb{R}^2$ in key widths (rows shifted by
+0, 0.25 and 0.75) and is pressed by a finger $f(k)$ given by the usual
+touch-typing assignment; $h(k)$ is the hand and $r(k)$ the row. Each finger
+rests on a home key with position $\bar x_{f}$.
+
+\emph{Key cost.} Pressing key $k$ costs
+\begin{equation}
+c_k = w_t\,\lVert x_k-\bar x_{f(k)}\rVert + s_{f(k)},
+\end{equation}
+travel from the home key plus a finger strength penalty $s_f$ (0 for index and
+middle fingers, 0.5 for ring fingers, 1 for little fingers).
+
+\emph{Transition cost.} Pressing key $l$ right after key $k\neq l$ costs
+\begin{equation}
+d_{kl}=\begin{cases}
+w_{sf}\,(1+\lVert x_k-x_l\rVert) & f(k)=f(l),\\
+w_{sh}+w_{rj}\,|r(k)-r(l)| & f(k)\ne f(l),\ h(k)=h(l),\\
+0 & h(k)\ne h(l),
+\end{cases}
+\end{equation}
+and $d_{kk}=0$. Same-finger bigrams are the most expensive (the finger must
+move to another key between two presses), same-hand bigrams cost a little and
+more when they jump rows, and hand alternation is free. The default weights
+are $w_t=1$, $w_{sf}=3$, $w_{sh}=0.3$, $w_{rj}=0.5$. Note that $D=(d_{kl})$ is
+symmetric.
+
+\emph{Corpus statistics.} From a text we count $u_i$, the number of
+occurrences of symbol $i$, and $b_{ij}$, the number of times $j$ directly
+follows $i$. A bigram is counted only between two symbols of our alphabet; a
+space or digit breaks the chain because the thumb press in between gives the
+hands time to reposition.
+
+\subsection{Optimization problem}
+\emph{Decision variables.} A permutation $\pi$ of $\{1,\dots,34\}$; $\pi(i)$ is
+the key of symbol $i$. Equivalently, binary variables $X_{ik}=1$ iff symbol
+$i$ is on key $k$.
+
+\emph{Objective.} With $U=\sum_i u_i$ the number of keystrokes, the mean
+effort per keystroke is
+\begin{equation}
+E(\pi)=\frac1U\Big(\sum_i u_i\,c_{\pi(i)}+\sum_{i\ne j} b_{ij}\,d_{\pi(i)\pi(j)}\Big).
+\label{eq:obj}
+\end{equation}
+Because $D$ is symmetric we can use the symmetric flow $g_{ij}=(b_{ij}+b_{ji})/U$:
+\begin{equation}
+\min_{X}\ \sum_{i,k} a_{ik}X_{ik}+\tfrac12\sum_{i,j,k,l} g_{ij}\,d_{kl}\,X_{ik}X_{jl}
+\label{eq:qap}
+\end{equation}
+with $a_{ik}=u_i c_k/U$.
+
+\emph{Constraints.}
+\begin{equation}
+\sum_k X_{ik}=1\ \forall i,\qquad \sum_i X_{ik}=1\ \forall k,\qquad X_{ik}\in\{0,1\}.
+\end{equation}
+
+\emph{Problem class.} \eqref{eq:qap} is a Koopmans--Beckmann quadratic
+assignment problem with a linear term: an integer program with a quadratic,
+nonconvex objective ($G\otimes D$ is indefinite). It is NP-hard, and even
+$\varepsilon$-approximation is NP-hard~\cite{sahni1976}. Without the quadratic
+term it is a linear assignment problem, solvable in polynomial time.
+Linearizations (e.g.\ Kaufman--Broeckx~\cite{kaufman1978}) give a MILP, but
+their LP relaxations are weak and $n=34$ with a dense flow matrix is well
+beyond what exact methods solve in reasonable time~\cite{anstreicher2002}.
+
+% ==========================================================================
+\section{Method}
+The structure of the problem drives the choice of methods: the feasible set is
+the set of permutations, the natural neighbourhood is the exchange of two
+symbols, and because the cost is a sum of pair terms, the change caused by an
+exchange can be computed in $O(n)$ instead of $O(n^2)$. For symmetric $G$ and
+$D$ with zero diagonals, exchanging the keys of symbols $r$ and $s$ changes
+the cost by
+\begin{multline}
+\Delta_{rs}=a_{r\pi(s)}+a_{s\pi(r)}-a_{r\pi(r)}-a_{s\pi(s)}\\
++\sum_{k}(g_{rk}-g_{sk})\,\big(d_{\pi(s)\pi(k)}-d_{\pi(r)\pi(k)}\big)
++2g_{rs}d_{\pi(r)\pi(s)}.
+\end{multline}
+All $n^2$ deltas at once take one matrix product: with $D^\pi_{ab}=d_{\pi(a)\pi(b)}$ and
+$A=GD^\pi$, the quadratic part is $A_{rs}+A_{sr}-A_{rr}-A_{ss}+2g_{rs}D^\pi_{rs}$.
+Both formulas are tested against full recomputation.
+
+\emph{1) Hungarian algorithm (linear part only).} Dropping the bigram term
+leaves a linear assignment problem, solved exactly~\cite{kuhn1955,crouse2016}.
+It shows how much the quadratic term matters.
+
+\emph{2) Greedy construction.} Symbols are placed in order of decreasing
+frequency, each on the free key with the smallest added cost given the
+symbols already placed.
+
+\emph{3) 2-exchange local search.} Best-improvement descent: apply the best
+exchange while some $\Delta_{rs}<0$. We run it from the greedy solution and
+from \lsStarts{} random permutations (multi-start).
+
+\emph{4) Simulated annealing (SA)}~\cite{kirkpatrick1983}. A random exchange is
+accepted with probability $\min(1,e^{-\Delta/T})$. The initial temperature
+$T_0$ is set so that an average uphill move is accepted with probability
+$1/2$; $T$ decreases geometrically to $10^{-5}$ over \saIters{} iterations;
+the best solution is polished with local search.
+
+\emph{5) Robust tabu search (RoTS)}~\cite{taillard1991}. Each iteration
+performs the best exchange that is not tabu, even if it is uphill. After an
+exchange, putting either symbol back on its old key is tabu for a random
+tenure in $[0.9n,1.1n]$ iterations; a tabu move is allowed if it improves on
+the best solution (aspiration). For long-term diversification, a move that
+puts both symbols on keys they have not held for $2n^2$ iterations is forced.
+Each iteration evaluates all $\binom{n}{2}$ exchanges with one matrix product.
+We use \tsIters{} iterations per run, and also run RoTS without the
+diversification rule as an ablation.
+
+\emph{Lower bound.} The Gilmore--Lawler bound (GLB)~\cite{gilmore1962,lawler1963}
+bounds the interaction cost of symbol $i$ on key $k$ by the minimum scalar
+product of row $i$ of $G$ and row $k$ of $D$ (one sorted up, the other down),
+and solves a linear assignment over these bounds. It tells us how far from
+optimal a solution can at most be.
+
+\emph{Exact check.} For sub-instances with $n=9$ (random subsets of 9 symbols
+and 9 keys of the real instance) we enumerate all $9!=362{,}880$ permutations
+and compare.
+
+% ==========================================================================
+\section{Experimental Setup}
+\emph{Data.} We sampled \nArticles{} featured and good articles of the Turkish
+Wikipedia (fixed seed) and lower-cased them with Turkish rules
+(I$\to$\i, \.I$\to$i). The articles were split at random into a training set
+(\nTrainArticles{} articles, \nTrainSym{}\,M symbols, \nTrainBig{}\,M bigrams)
+used to build the instance and a test set (\nTestArticles{} articles,
+\nTestSym{}\,M symbols) used only for evaluation. This shows whether the
+layout fits the training text or Turkish in general.
+
+\emph{Baselines.} The two national layouts, Turkish-Q and Turkish-F, with
+their 34 letter and punctuation keys, evaluated with the same model, and the
+Hungarian, greedy and local-search methods above.
+
+\emph{Parameters.} SA and RoTS are run \runs{} times with different seeds;
+we report the best and the mean. The weight sensitivity study uses four
+weight settings: default; SFB-heavy ($w_{sf}=6$); travel-heavy ($w_t=2$,
+$w_{sf}=1.5$); alternation-heavy ($w_{sh}=1$, $w_{rj}=1$).
+
+\emph{Hardware and software.} A Windows~11 laptop, Python~\python{}, NumPy,
+SciPy (\emph{linear\_sum\_assignment})~\cite{virtanen2020}, single thread.
+
+% ==========================================================================
+\section{Results and Discussion}
+\begin{table}[t]
+\caption{Mean effort per keystroke of each method (train: instance text;
+test: held-out text). Gap to the best solution found, on train. Time: mean
+per run.}
+\label{tab:methods}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{generated/methods.tex}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{layouts.pdf}
+\caption{Turkish-Q, Turkish-F and the optimized layout. Colour and small
+numbers: letter frequency [\%]. Short dark bars mark the home keys of the
+eight fingers. Effort measured on held-out text.}
+\label{fig:layouts}
+\end{figure*}
+
+\subsection{Solution quality}
+Table~\ref{tab:methods} compares all methods. The best layout was found
+independently by \bestFinders{}; it has a training cost of \costOptTrain{} effort units per keystroke,
+against \costFTrain{} for Turkish-F. On the held-out text the costs are
+\costOpt{} (optimized), \costF{} (Turkish-F) and \costQ{} (Turkish-Q):
+\impF\% less than Turkish-F and \impQ\% less than Turkish-Q. Train and test
+costs differ by only \trainTestGap\%, so the layout does not overfit the
+training articles: \nTrainSym{}\,M symbols estimate letter and bigram
+frequencies well.
+
+The Hungarian solution, optimal for the linear part, is \gapHung\% worse than the
+best layout once bigrams are counted. The bigram term therefore matters and the
+problem cannot be reduced to sorting letters by frequency. The greedy
+construction is \gapGreedy\% worse, and local search from it still
+\gapGreedyLS\%: 2-exchange local optima of this QAP are far apart in quality.
+A single local search from a random start reaches \lsMean{} on average;
+only the best of \lsStarts{} starts finds the best layout.
+Over \runs{} runs, SA reached a mean of \saMean{} ($\sigma=\saStd$) and RoTS
+\tsMean{} ($\sigma=\tsStd$); \saHits{} SA runs and \tsHits{} RoTS runs found
+the best known value, and every RoTS run ended within \tsWorstGap\% of it. RoTS is
+thus the most reliable method per unit of time. The ablation shows why:
+without the long-term diversification rule, RoTS averages \ndMean{}
+($\sigma=\ndStd$) and never finds the best layout (best run \ndBestGap\%
+above it). Short-term tabu rules alone let the search cycle in one region of
+this landscape.
+
+Fig.~\ref{fig:conv} shows the best cost over time. RoTS passes Turkish-F after a few
+milliseconds; SA, which first explores at high temperature, after about one
+second.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{convergence.pdf}
+\caption{Best cost so far of each SA and RoTS run against wall-clock time.}
+\label{fig:conv}
+\end{figure}
+
+\subsection{How good is ``best''?}
+The Gilmore--Lawler bound is \glb{}, so the best layout is at most
+\gapGLB\% above the true optimum. This gap is large, but it is mostly the
+weakness of the bound, not of the heuristic: the GLB is only slightly
+above the linear part alone (\linOnly{}), because it bounds every symbol's
+interaction cost independently. On the \smallN{} exact sub-instances with
+$n=9$ the GLB was on average \smallGLBgap\% below the true optimum, while RoTS
+found the exact optimum in \smallHitsTS{} of \smallN{} cases, SA in
+\smallHitsSA{} and 5-start local search in \smallHitsLS. Together with
+several independent runs agreeing on the best value, this gives good evidence,
+but not a proof, that the layout is optimal or very close to optimal for our
+model. Closing the gap would need stronger bounds (e.g.\ semidefinite or
+Lagrangean relaxations~\cite{karrenbauer2014}).
+
+\subsection{What changed in the layout}
+\begin{table}[t]
+\caption{Typing statistics on the held-out text.}
+\label{tab:metrics}
+\centering\footnotesize
+\input{generated/metrics.tex}
+\end{table}
+
+The optimized layout (Fig.~\ref{fig:layouts}) is
+\begin{center}\small
+\optTop\\ \optHome\\ \optBottom
+\end{center}
+Table~\ref{tab:metrics} explains the gain. Same-finger bigrams drop from
+\sfbF\% (F) and \sfbQ\% (Q) to \sfbOpt\%, hand alternation changes from
+\altF\% (F) to \altOpt\%, and the home row carries \homeOpt\% of keystrokes
+against \homeF\% (F) and \homeQ\% (Q). Turkish-F already does many things
+right: its home row holds the frequent vowels and the most frequent consonants
+(Fig.~\ref{fig:finger}). The optimizer goes further mainly by separating
+letters that often follow each other onto different fingers.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{finger_load.pdf}
+\caption{Share of keystrokes per finger (L5 = left little finger, R2 = right
+index finger, \dots) on the held-out text.}
+\label{fig:finger}
+\end{figure}
+
+\subsection{Sensitivity to the effort model}
+The weights of the effort model are a modelling choice, not a measured fact.
+We therefore optimized a layout for each of four weight settings and evaluated
+every layout under every setting (Fig.~\ref{fig:sens}). A layout optimized for
+one setting is at most \sensWorstOpt\% worse than the best layout of another
+setting, while Turkish-F is at least \sensBestF\% worse under every setting.
+The advantage over the national layouts therefore does not depend on the
+exact weights, even though the exact optimal layout does.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{sensitivity.pdf}
+\caption{Excess effort [\%] of each layout (rows) under each effort model
+(columns), relative to the best layout for that model, on held-out text.}
+\label{fig:sens}
+\end{figure}
+
+% ==========================================================================
+\section{Conclusion and Limitations}
+We modelled Turkish keyboard layout design as a symmetric quadratic assignment
+problem, estimated its data from Wikipedia text and solved it with
+metaheuristics whose design follows from the structure of the problem: a
+permutation search space, an exchange neighbourhood and $O(n)$ move
+evaluation. Robust tabu search and simulated annealing agree on a layout that
+reduces modelled effort by \impF\% compared with Turkish-F, and the reduction
+holds on held-out text and under different weights.
+
+The result must be read with its limits in mind. (i) \emph{The model is a
+proxy.} Effort is a hand-made function of distance, finger and hand; it has
+not been fitted to measured typing times, so ``\impF\% less effort'' is not
+``\impF\% faster typing''. (ii) \emph{Learning cost.} A new layout must be
+learned; the gain over Turkish-F, which is already well designed, may not
+justify relearning for a fluent F typist, although the gain over Q is large.
+(iii) \emph{The corpus} is encyclopedic text; chat, code or e-mail have other
+statistics (more punctuation, digits and English words). (iv) \emph{Scope.}
+We ignore capital letters, digits and symbols, trigrams, rolls and the thumb,
+and we fixed the key set. (v) \emph{Optimality.} The Gilmore--Lawler bound is
+too weak to prove optimality; the exact sub-instance checks are evidence only.
+Future work could fit the weights to keystroke logs, add a familiarity term
+that keeps letters near their Q or F keys~\cite{feit2021}, and compute
+stronger lower bounds.
+
+\section*{Code and Data}
+All code, the cached corpus (CC BY-SA 4.0) and the scripts that create every
+table and figure are in the accompanying repository.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
