@@ -12,3 +12,4 @@ paper/*.synctex.gz
 paper/*.fls
 paper/*.fdb_latexmk
 private_texts/
+data/qaplib/

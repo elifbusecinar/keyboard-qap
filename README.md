@@ -20,6 +20,7 @@ src/solvers.py             Hungarian, greedy, 2-swap local search, SA, robust ta
                            Gilmore–Lawler bound, brute force
 src/experiments.py         every experiment in the paper -> results/, figures/
 src/extensions.py          relearning-cost Pareto, exact MILP scaling, robustness (splits, bootstrap)
+src/analysis.py            equal-time SA/RoTS/LS comparison, fitness-distance analysis, QAPLIB validation
 src/keystrokes136m.py      key-pair typing times from the 136M Keystrokes dataset (zip not included)
 src/typing_model.py        fit the effort weights to measured typing times, re-optimize
 src/make_tables.py         every number and table of the paper -> paper/generated/
@@ -37,14 +38,16 @@ python tests/test_qap.py
 python src/experiments.py          # ~ a few minutes on a laptop
 python src/experiments.py --layouts-figure   # only redraw Fig. 1 from results/results.json
 python src/extensions.py           # ~ 15 minutes (MILP time limits)
+python src/analysis.py             # ~ 10 minutes; downloads 9 QAPLIB instances once into data/qaplib/
 python src/typing_model.py         # uses data/keystroke_pairs.csv
 python src/make_tables.py
 python src/graphical_abstract.py
 cd paper && pdflatex main && pdflatex main
 ```
 
-`data/trwiki_articles.jsonl` is included, so no network access is needed.
-Delete it to download a fresh sample (`python src/corpus.py`).
+`data/trwiki_articles.jsonl` is included; delete it to download a fresh sample
+(`python src/corpus.py`). Only `src/analysis.py` needs network access: it fetches the
+QAPLIB instances (Burkard, Karisch and Rendl) from coral.ise.lehigh.edu once.
 
 `data/keystroke_pairs.csv` holds only per-key-pair aggregates. To rebuild it,
 download `Keystrokes.zip` (1.4 GB) from https://userinterfaces.aalto.fi/136Mkeystrokes/

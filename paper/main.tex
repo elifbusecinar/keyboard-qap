@@ -39,7 +39,8 @@ with the Gilmore--Lawler bound, and check the heuristics against exact
 enumeration on small sub-instances. On held-out text the best layout needs
 \impF\% less modelled effort than the standard Turkish-F layout and \impQ\%
 less than Turkish-Q, and it cuts same-finger bigrams from \sfbF\% to
-\sfbOpt\%. Fitting the model to 1.2 million measured inter-key intervals
+\sfbOpt\%. Equal-time tests and QAPLIB benchmarks show when tabu search is
+needed and when restarts suffice. Fitting the model to 1.2 million measured inter-key intervals
 confirms its structure but shows that this corresponds to only a few per cent
 faster typing. We also show that moving ten symbols of Turkish-F gives most of
 the gain, that an exact MILP fails beyond $n=\milpMaxSolved$, and discuss what the
@@ -73,8 +74,10 @@ with an explicit, simple effort model and estimate its data from a Turkish
 corpus with a train/test split. (ii) We implement and compare five methods on
 it, from the Hungarian algorithm on the linear part to robust tabu search, and
 report a lower bound. (iii) We verify the heuristics against the exact optimum
-on sub-instances and against an exact MILP solver, and show where the MILP
-stops being practical. (iv) We test the result for robustness: repeated
+on sub-instances and against an exact MILP solver, show where the MILP stops
+being practical, compare the heuristics with equal time and statistical tests,
+explain the result by the fitness landscape, and validate our tabu search on
+QAPLIB. (iv) We test the result for robustness: repeated
 train/test splits, bootstrap intervals and different model weights. (v) We
 add a relearning penalty that shows how few moved keys give most of the gain,
 and (vi) we fit the weights of the effort model to 1.2 million measured
@@ -295,7 +298,16 @@ Hungarian, greedy and local-search methods above.
 \emph{Parameters.} SA and RoTS are run \runs{} times with different seeds;
 we report the best and the mean. The weight sensitivity study uses four
 weight settings: default; SFB-heavy ($w_{sf}=6$); travel-heavy ($w_t=2$,
-$w_{sf}=1.5$); alternation-heavy ($w_{sh}=1$, $w_{rj}=1$).
+$w_{sf}=1.5$); alternation-heavy ($w_{sh}=1$, $w_{rj}=1$). For a fair
+comparison of the three search methods we also run each of them \eqRuns{}
+times with the same wall-clock budget of about \eqTime\,s (RoTS \tsIters{}
+iterations, SA \eqSaIters{} iterations, multi-start LS \lsStarts{} starts) and
+compare the final costs with one-sided Mann--Whitney $U$ tests.
+
+\emph{QAPLIB.} To test our RoTS implementation on instances that are not ours,
+we run it on \qlN{} symmetric QAPLIB instances~\cite{burkard1997} with
+$n=20$--$36$ and known best solutions (BKS): \qlRuns{} runs of \qlIters{}
+iterations each, and, as a control, multi-start LS with the same time per run.
 
 \emph{Measured typing data.} To check the effort model against real typing, we
 use the public 136M Keystrokes dataset~\cite{dhakal2018}: key-down times of
@@ -369,6 +381,55 @@ this landscape.
 Fig.~\ref{fig:conv} shows the best cost over time. RoTS passes Turkish-F after a few
 milliseconds; SA, which first explores at high temperature, after about one
 second.
+
+\subsection{Which method, and why?}
+Table~\ref{tab:methods} gives each method a different budget. With the same
+time for all (Fig.~\ref{fig:analysis}a), RoTS reaches the best known layout in
+\eqTsHits{} of \eqRuns{} runs, multi-start LS in \eqLsHits{} and SA in
+\eqSaHits{}; the worst runs are \eqTsWorst\%, \eqLsWorst\% and \eqSaWorst\%
+above the best. RoTS is significantly better than SA (one-sided Mann--Whitney
+test, $p=\pTsSa$) but \emph{not} better than multi-start LS ($p=\pTsLs$). On
+our instance, many cheap independent descents are as good as tabu search.
+
+The landscape explains why. Of \lsOptima{} descents from random starts,
+\lsDistinct{} ended in different local optima, so the landscape is rugged.
+Local optima close to the best layout are all good (lower left of
+Fig.~\ref{fig:analysis}b), so there is a valley around it, but it is wide and
+the fitness--distance correlation is only moderate ($r=\fdc$): almost as good
+optima also lie far away, and even the best tenth of all local optima place
+\lsTopDist{} of 34 symbols on other keys than the best layout. Good solutions
+are spread over a large region, which many independent descents sample as
+well as one long tabu walk does. At $n=34$ a descent takes about a
+millisecond, so a thousand of them fit into one RoTS run.
+
+Is this true of the QAP in general, and is our RoTS sound? Table~\ref{tab:qaplib}
+answers both. RoTS reaches the best known solution on \qlHits{} of the \qlN{}
+QAPLIB instances and in \qlRunHits{} of \qlTotalRuns{} runs. With the same
+time, multi-start LS succeeds in only \qlLsRunHits{} runs and is clearly worse
+on the harder instances (nug30, tai30a, tho30, ste36a). Neither method solves
+chr25a, whose flow matrix is sparse (a tree), with this budget. So RoTS is the
+right general-purpose choice, and our keyboard instance is easier than typical
+QAPLIB instances of similar size, which is why restarts alone suffice there.
+We keep RoTS as the main method because it does not depend on this.
+
+\begin{table}[t]
+\caption{Validation on QAPLIB: runs (of \qlRuns) that reach the best known
+solution (BKS) and mean gap to it, for RoTS (\qlIters{} iterations) and
+multi-start LS with the same time per run.}
+\label{tab:qaplib}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\input{generated/qaplib.tex}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{analysis.pdf}
+\caption{(a) Final cost of \eqRuns{} runs per method with the same time
+(\eqTime\,s); bars: means. (b) Cost of \lsOptima{} 2-exchange local optima
+against the number of symbols they place differently from the best layout.}
+\label{fig:analysis}
+\end{figure}
 
 \begin{figure}[t]
 \centering
@@ -545,10 +606,14 @@ We modelled Turkish keyboard layout design as a symmetric quadratic assignment
 problem, estimated its data from Wikipedia text and solved it with
 metaheuristics whose design follows from the structure of the problem: a
 permutation search space, an exchange neighbourhood and $O(n)$ move
-evaluation. Robust tabu search and simulated annealing agree on a layout that
+evaluation. Robust tabu search, simulated annealing and multi-start local
+search agree on a layout that
 reduces modelled effort by \impF\% compared with Turkish-F, and the reduction
 holds on held-out text, over repeated splits and under different weights.
-Moving only ten symbols of Turkish-F gives \famFTen\% of this gain. An exact
+Moving only ten symbols of Turkish-F gives \famFTen\% of this gain. With
+equal time, tabu search beats simulated annealing but not multi-start local
+search on our instance, whose good solutions are spread widely; on QAPLIB,
+tabu search is clearly the stronger method. An exact
 MILP confirms the heuristics up to $n=\milpMaxSolved$ but is no alternative at
 $n=34$. Measured keystroke data support the structure of the model, but put
 the speed gain over Turkish-F at about \tySaveFpct\%.

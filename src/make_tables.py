@@ -143,6 +143,31 @@ for f_ in ("travel", "pinky", "ring", "same_finger", "same_hand", "row_jump"):
 fr = tex_layout(T["fitted_layout"])
 nums.update({"fitTop": fr[0], "fitHome": fr[1], "fitBottom": fr[2]})
 
+# ---- algorithm analysis (src/analysis.py)
+AN = json.loads((ROOT / "results" / "analysis.json").read_text(encoding="utf-8"))
+et, ls_ = AN["equal_time"], AN["landscape"]
+em = et["methods"]
+nums.update({"eqRuns": AN["budgets"]["runs"], "eqTime": f"{em['RoTS']['time_s']:.1f}",
+             "eqSaIters": f"{AN['budgets']['sa_iters']:,}".replace(",", "{,}"),
+             "eqTsHits": em["RoTS"]["hits"], "eqSaHits": em["SA"]["hits"], "eqLsHits": em["MS-LS"]["hits"],
+             "eqTsMean": f"{em['RoTS']['mean']:.4f}", "eqSaMean": f"{em['SA']['mean']:.4f}",
+             "eqLsMean": f"{em['MS-LS']['mean']:.4f}",
+             "eqTsWorst": f"{100 * (em['RoTS']['worst'] - et['best_known']) / et['best_known']:.1f}",
+             "eqSaWorst": f"{100 * (em['SA']['worst'] - et['best_known']) / et['best_known']:.1f}",
+             "eqLsWorst": f"{100 * (em['MS-LS']['worst'] - et['best_known']) / et['best_known']:.1f}",
+             "pTsSa": (lambda m, e: f"{m}\\cdot10^{{{int(e)}}}")(*f"{et['p_values']['RoTS<SA']:.0e}".split("e")),
+             "pTsLs": f"{et['p_values']['RoTS<MS-LS']:.2f}",
+             "lsOptima": ls_["local_optima"], "lsDistinct": ls_["distinct"], "fdc": f"{ls_['fdc']:.2f}",
+             "lsMeanDist": f"{ls_['mean_dist']:.1f}", "lsTopDist": f"{ls_['mean_dist_top10pct']:.1f}",
+             "lsWithinOne": ls_["within_1pct"]})
+QL = AN["qaplib"]
+nums.update({"qlN": len(QL), "qlHits": sum(r["hits"] > 0 for r in QL),
+             "qlLsHits": sum(r["ls_hits"] > 0 for r in QL),
+             "qlRuns": AN["budgets"]["qaplib_runs"], "qlTotalRuns": len(QL) * AN["budgets"]["qaplib_runs"],
+             "qlRunHits": sum(r["hits"] for r in QL), "qlLsRunHits": sum(r["ls_hits"] for r in QL),
+             "qlIters": f"{AN['budgets']['qaplib_iters']:,}".replace(",", "{,}"),
+             "qlMaxTime": f"{max(r['time_s'] for r in QL):.1f}"})
+
 with (OUT / "numbers.tex").open("w", encoding="utf-8") as f:
     for k, v in nums.items():
         f.write(f"\\newcommand{{\\{k}}}{{{v}}}\n")
@@ -170,4 +195,15 @@ for lab, k in (("Key effort", "key"), ("Transition effort", "transition"), ("Tot
     lines.append(f"{lab} & " + " & ".join(f"{cb[n][k]:.3f}" for n in ("Turkish-Q", "Turkish-F", "Optimized")) + r" \\")
 lines += [r"\bottomrule", r"\end{tabular}"]
 (OUT / "metrics.tex").write_text("\n".join(lines), encoding="utf-8")
+# ---- QAPLIB validation table
+lines = [r"\begin{tabular}{@{}lrrrrrr@{}}", r"\toprule",
+         r" & & & \multicolumn{2}{c}{RoTS} & \multicolumn{2}{c}{MS-LS} \\",
+         r"\cmidrule(lr){4-5}\cmidrule(lr){6-7}",
+         r"Instance & $n$ & BKS & hits & gap [\%] & hits & gap [\%] \\", r"\midrule"]
+for r in QL:
+    lines.append(f"{r['instance']} & {r['n']} & {r['bks']:,} & {r['hits']}/{AN['budgets']['qaplib_runs']} & "
+                 f"{r['mean_gap_pct']:.2f} & {r['ls_hits']}/{AN['budgets']['qaplib_runs']} & "
+                 f"{r['ls_mean_gap_pct']:.2f} \\\\".replace(",", "{,}"))
+lines += [r"\bottomrule", r"\end{tabular}"]
+(OUT / "qaplib.tex").write_text("\n".join(lines), encoding="utf-8")
 print("wrote", ", ".join(p.name for p in OUT.iterdir()))
