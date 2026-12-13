@@ -1,0 +1,105 @@
+{
+  "source": "136M Keystrokes (Dhakal et al., CHI 2018)",
+  "participants": 3000.0,
+  "pairs": 1180536.0,
+  "distinct_pairs": 863.0,
+  "median_iki_ms": 143.25,
+  "cells_used": 515,
+  "pairs_used": 1178862,
+  "min_count": 20,
+  "coef_ms": {
+    "intercept": 310.28920801944594,
+    "travel": 4.979231397161167,
+    "pinky": 0.9739098262024487,
+    "ring": 8.30414919060048,
+    "same_finger": 21.0224922288945,
+    "same_hand": 16.501783307553545,
+    "row_jump": 8.26160204726896,
+    "repeat": 15.472854881950067,
+    "log_count": -20.79494709598088
+  },
+  "r2_in_sample": 0.6086893502375714,
+  "cv_r2_full": 0.5757690932898061,
+  "cv_r2_default_weights": 0.5226975251964299,
+  "cv_r2_controls_only": 0.40975650181031886,
+  "coef_ci95_ms": {
+    "intercept": [
+      291.49210034440824,
+      329.7948097015375
+    ],
+    "travel": [
+      -2.379882918819891,
+      14.593933790804716
+    ],
+    "pinky": [
+      -8.991290059811039,
+      13.683607569859962
+    ],
+    "ring": [
+      -0.7042455397321612,
+      20.475132687270417
+    ],
+    "same_finger": [
+      15.140701499246704,
+      27.056474542563997
+    ],
+    "same_hand": [
+      8.83898013944529,
+      25.645022122235716
+    ],
+    "row_jump": [
+      1.3023521520479788,
+      15.605909399779772
+    ],
+    "repeat": [
+      -5.727416510056582,
+      26.09044700114939
+    ],
+    "log_count": [
+      -23.199503064345528,
+      -18.771820564943734
+    ]
+  },
+  "fitted_weights_ms": {
+    "travel": 4.979231397161167,
+    "pinky": 0.9739098262024487,
+    "ring": 8.30414919060048,
+    "same_finger": 21.0224922288945,
+    "same_hand": 16.501783307553545,
+    "row_jump": 8.26160204726896
+  },
+  "clipped_to_zero": [],
+  "fitted_relative": {
+    "travel": 1.0,
+    "pinky": 0.1955944097632636,
+    "ring": 1.6677572356518648,
+    "same_finger": 4.22203560189634,
+    "same_hand": 3.314122600721426,
+    "row_jump": 1.659212313767781
+  },
+  "test_ms_per_keystroke": {
+    "Turkish-Q": 17.050219307578587,
+    "Turkish-F": 9.94598306627897,
+    "opt. default weights": 7.300469387947821,
+    "opt. fitted weights": 6.415113323805588
+  },
+  "test_default_effort": {
+    "Turkish-Q": 1.8929429098911172,
+    "Turkish-F": 1.2059582675519973,
+    "opt. default weights": 0.8302231065961982,
+    "opt. fitted weights": 0.9528145420745984
+  },
+  "sfb_test": {
+    "Turkish-Q": 0.0898502184858872,
+    "Turkish-F": 0.05851708700435726,
+    "opt. default weights": 0.011389674906456641,
+    "opt. fitted weights": 0.016799801636993204
+  },
+  "fitted_layout": [
+    ",x.ıöpktçsşh",
+    "icaeumnldryz",
+    "wjoüqbvgfğ"
+  ],
+  "moved_vs_default_opt": 25,
+  "fit_hits": 4
+}

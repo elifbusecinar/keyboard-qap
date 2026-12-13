@@ -1,0 +1,4 @@
+participants=3000
+pairs=1180536
+distinct_pairs=863
+median_iki_ms=143.25

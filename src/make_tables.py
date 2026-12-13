@@ -3,6 +3,8 @@
     python src/make_tables.py   ->  paper/generated/{numbers,methods,metrics,small}.tex
 """
 import json
+
+import numpy as np
 from pathlib import Path
 
 from corpus import tr_upper
@@ -113,6 +115,32 @@ nums["famFEightMoved"] = pF8["moved"]
 nums["famFEightImp"] = f"{100 * (F['test'] - pF8['test']) / F['test']:.0f}"
 famrows = tex_layout(pF8["layout"])
 nums.update({"famTop": famrows[0], "famHome": famrows[1], "famBottom": famrows[2]})
+
+# ---- measured typing weights (src/typing_model.py)
+T = json.loads((ROOT / "results" / "typing.json").read_text(encoding="utf-8"))
+cm, ci, ms = T["coef_ms"], T["coef_ci95_ms"], T["test_ms_per_keystroke"]
+med = T["median_iki_ms"]
+nums.update({"tyParticipants": f"{int(T['participants']):,}".replace(",", "{,}"),
+             "tyPairs": f"{T['pairs_used'] / 1e6:.2f}", "tyCells": T["cells_used"], "tyMinCount": T["min_count"],
+             "tyMedian": f"{med:.0f}", "tyRtwoFull": f"{T['cv_r2_full']:.2f}",
+             "tyRtwoDef": f"{T['cv_r2_default_weights']:.2f}", "tyRtwoCtl": f"{T['cv_r2_controls_only']:.2f}",
+             "tyLogCount": f"{-cm['log_count']:.1f}", "tyLogTen": f"{-cm['log_count'] * np.log(10):.0f}",
+             "tyMsQ": f"{ms['Turkish-Q']:.1f}", "tyMsF": f"{ms['Turkish-F']:.1f}",
+             "tyMsDef": f"{ms['opt. default weights']:.1f}", "tyMsFit": f"{ms['opt. fitted weights']:.1f}",
+             "tySaveF": f"{ms['Turkish-F'] - ms['opt. fitted weights']:.1f}",
+             "tySaveQ": f"{ms['Turkish-Q'] - ms['opt. fitted weights']:.1f}",
+             "tySaveFpct": f"{100 * (ms['Turkish-F'] - ms['opt. fitted weights']) / med:.1f}",
+             "tySaveQpct": f"{100 * (ms['Turkish-Q'] - ms['opt. fitted weights']) / med:.1f}",
+             "tyDefWorse": f"{100 * (ms['opt. default weights'] - ms['opt. fitted weights']) / ms['opt. fitted weights']:.0f}",
+             "tyMoved": T["moved_vs_default_opt"],
+             "tyRelSH": f"{T['fitted_relative']['same_hand']:.1f}", "tyRelSF": f"{T['fitted_relative']['same_finger']:.1f}"})
+for f_ in ("travel", "pinky", "ring", "same_finger", "same_hand", "row_jump"):
+    key = "".join(x.capitalize() for x in f_.split("_"))
+    nums[f"tyC{key}"] = f"{cm[f_]:.1f}"
+    nums[f"tyC{key}Lo"] = f"{ci[f_][0]:.1f}"
+    nums[f"tyC{key}Hi"] = f"{ci[f_][1]:.1f}"
+fr = tex_layout(T["fitted_layout"])
+nums.update({"fitTop": fr[0], "fitHome": fr[1], "fitBottom": fr[2]})
 
 with (OUT / "numbers.tex").open("w", encoding="utf-8") as f:
     for k, v in nums.items():

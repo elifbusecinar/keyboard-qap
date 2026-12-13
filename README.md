@@ -19,6 +19,10 @@ src/layout.py              keyboard geometry, effort model, QAP instance, metric
 src/solvers.py             Hungarian, greedy, 2-swap local search, SA, robust tabu search,
                            Gilmore–Lawler bound, brute force
 src/experiments.py         every experiment in the paper -> results/, figures/
+src/extensions.py          relearning-cost Pareto, exact MILP scaling, robustness (splits, bootstrap)
+src/keystrokes136m.py      key-pair typing times from the 136M Keystrokes dataset (zip not included)
+src/typing_model.py        fit the effort weights to measured typing times, re-optimize
+src/make_tables.py         every number and table of the paper -> paper/generated/
 src/graphical_abstract.py  graphical abstract -> graphical_abstract.png/.pdf
 tests/test_qap.py          correctness checks (swap deltas, bound, exact optimum)
 data/trwiki_articles.jsonl cached corpus (Turkish Wikipedia, CC BY-SA 4.0)
@@ -31,6 +35,9 @@ paper/                     IEEE paper (LaTeX)
 pip install -r requirements.txt
 python tests/test_qap.py
 python src/experiments.py          # ~ a few minutes on a laptop
+python src/extensions.py           # ~ 15 minutes (MILP time limits)
+python src/typing_model.py         # uses data/keystroke_pairs.csv
+python src/make_tables.py
 python src/graphical_abstract.py
 cd paper && pdflatex main && pdflatex main
 ```
@@ -38,4 +45,10 @@ cd paper && pdflatex main && pdflatex main
 `data/trwiki_articles.jsonl` is included, so no network access is needed.
 Delete it to download a fresh sample (`python src/corpus.py`).
 
+`data/keystroke_pairs.csv` holds only per-key-pair aggregates. To rebuild it,
+download `Keystrokes.zip` (1.4 GB) from https://userinterfaces.aalto.fi/136Mkeystrokes/
+and run `python src/keystrokes136m.py path/to/Keystrokes.zip`.
+
 Corpus text: Turkish Wikipedia contributors, licensed CC BY-SA 4.0.
+Typing data: Dhakal, Feit, Kristensson, Oulasvirta, "Observations on Typing from
+136 Million Keystrokes", CHI 2018 (non-commercial research use with attribution).

@@ -39,8 +39,11 @@ with the Gilmore--Lawler bound, and check the heuristics against exact
 enumeration on small sub-instances. On held-out text the best layout needs
 \impF\% less modelled effort than the standard Turkish-F layout and \impQ\%
 less than Turkish-Q, and it cuts same-finger bigrams from \sfbF\% to
-\sfbOpt\%. We also measure how much the result depends on the weights of the
-effort model and discuss what the model leaves out.
+\sfbOpt\%. Fitting the model to 1.2 million measured inter-key intervals
+confirms its structure but shows that this corresponds to only a few per cent
+faster typing. We also show that moving ten symbols of Turkish-F gives most of
+the gain, that an exact MILP fails beyond $n=\milpMaxSolved$, and discuss what the
+model leaves out.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -258,6 +261,17 @@ we report the best and the mean. The weight sensitivity study uses four
 weight settings: default; SFB-heavy ($w_{sf}=6$); travel-heavy ($w_t=2$,
 $w_{sf}=1.5$); alternation-heavy ($w_{sh}=1$, $w_{rj}=1$).
 
+\emph{Measured typing data.} To check the effort model against real typing, we
+use the public 136M Keystrokes dataset~\cite{dhakal2018}: key-down times of
+over 168{,}000 people typing English sentences in an online test. We kept the
+first \tyParticipants{} participants who type with 9--10 fingers on a QWERTY
+desktop or laptop keyboard, so that our touch-typing finger map applies. For
+every two consecutive presses on our 34 keys (no Backspace after them,
+30--1500\,ms apart) we took the inter-key interval (IKI), scaled by the
+participant's median IKI so that fast and slow typists count equally. This
+gives \tyPairs\,M intervals; their median per key pair is the data of the fit
+in Section~\ref{sec:measured}.
+
 \emph{Hardware and software.} A Windows~11 laptop, Python~\python{}, NumPy,
 SciPy (\emph{linear\_sum\_assignment})~\cite{virtanen2020}, single thread.
 
@@ -427,6 +441,50 @@ exact weights, even though the exact optimal layout does.
 \label{fig:sens}
 \end{figure}
 
+\subsection{Are the weights realistic? Measured typing data}
+\label{sec:measured}
+We regressed the median IKI of the \tyCells{} key pairs seen at least
+\tyMinCount{} times on the features of our model, weighted by their counts:
+travel and finger penalty of the second key, same-finger (times $1+$distance),
+same-hand and same-hand row-jump indicators. Two controls are not layout
+costs: a same-key repeat indicator and the log of the pair count, since pairs
+that occur often in English are practised more (each tenfold increase in count
+shortens the IKI by about \tyLogTen\,ms). Fig.~\ref{fig:typing} shows the
+coefficients in milliseconds. Same-finger
+(\tyCSameFinger\,ms, 95\% bootstrap CI [\tyCSameFingerLo, \tyCSameFingerHi]),
+same-hand (\tyCSameHand\,ms [\tyCSameHandLo, \tyCSameHandHi]) and row-jump
+(\tyCRowJump\,ms) costs are clearly positive, as the model assumes. Travel
+(\tyCTravel\,ms) and the ring and little finger penalties are positive but
+their intervals include zero. In 10-fold cross-validation the model explains
+$R^2=\tyRtwoFull$ of the variance across key pairs, against \tyRtwoDef{} with
+our hand-set weights and \tyRtwoCtl{} with the controls alone, so the model
+structure captures real typing cost. The measured weights differ from ours:
+relative to travel, same-hand transitions cost \tyRelSH{} (we used 0.3) and
+same-finger \tyRelSF{} (we used 3). Hand alternation matters more than we
+assumed.
+
+With the measured weights in milliseconds, the objective \eqref{eq:obj}
+becomes the layout-dependent part of the predicted IKI. Re-optimizing gives a
+layout that differs from our main layout in \tyMoved{} symbols. On held-out
+Turkish text its layout-dependent time is \tyMsFit\,ms per keystroke, against
+\tyMsDef\,ms for our main layout (\tyDefWorse\% more), \tyMsF\,ms for
+Turkish-F and \tyMsQ\,ms for Turkish-Q. The ranking of the layouts is the same
+as in the effort model. The size of the gain, however, is sobering: the
+optimized layout saves about \tySaveF\,ms per keystroke over Turkish-F, only
+\tySaveFpct\% of the median IKI of \tyMedian\,ms, and \tySaveQ\,ms
+(\tySaveQpct\%) over Turkish-Q. A ``\impF\% lower effort'' therefore predicts
+a few per cent faster typing, not \impF\%: most of the time between keystrokes
+is spent on things a layout does not change.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{typing_fit.pdf}
+\caption{Effect of each model feature on the inter-key interval of
+\tyParticipants{} touch typists (136M Keystrokes data), with 95\% bootstrap
+confidence intervals.}
+\label{fig:typing}
+\end{figure}
+
 % ==========================================================================
 \section{Conclusion and Limitations}
 We modelled Turkish keyboard layout design as a symmetric quadratic assignment
@@ -438,9 +496,10 @@ reduces modelled effort by \impF\% compared with Turkish-F, and the reduction
 holds on held-out text and under different weights.
 
 The result must be read with its limits in mind. (i) \emph{The model is a
-proxy.} Effort is a hand-made function of distance, finger and hand; it has
-not been fitted to measured typing times, so ``\impF\% less effort'' is not
-``\impF\% faster typing''. (ii) \emph{Learning cost.} A new layout must be
+proxy.} Measured typing data support its structure, but the predicted speed-up
+over Turkish-F is only about \tySaveFpct\%, and the data come from English
+sentences typed by QWERTY users; a Turkish typist on a new layout may behave
+differently, and practice effects are larger than any layout effect. (ii) \emph{Learning cost.} A new layout must be
 learned. Fig.~\ref{fig:pareto} shows that a few moves give most of the gain,
 but the penalty counts moved symbols only and does not model how hard each
 move is to learn.
