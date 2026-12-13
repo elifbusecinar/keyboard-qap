@@ -372,7 +372,7 @@ only the best of \lsStarts{} starts finds the best layout.
 Over \runs{} runs, SA reached a mean of \saMean{} ($\sigma=\saStd$) and RoTS
 \tsMean{} ($\sigma=\tsStd$); \saHits{} SA runs and \tsHits{} RoTS runs found
 the best known value, and every RoTS run ended within \tsWorstGap\% of it. RoTS is
-thus the most reliable of the two metaheuristics, at a quarter of the time of SA. The ablation shows why:
+thus the most reliable of the two metaheuristics, at a quarter of the time of SA. The ablation shows what makes it reliable:
 without the long-term diversification rule, RoTS averages \ndMean{}
 ($\sigma=\ndStd$) and never finds the best layout (best run \ndBestGap\%
 above it). Short-term tabu rules alone let the search cycle in one region of
@@ -381,6 +381,13 @@ this landscape.
 Fig.~\ref{fig:conv} shows the best cost over time. RoTS passes Turkish-F after a few
 milliseconds; SA, which first explores at high temperature, after about one
 second.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{convergence.pdf}
+\caption{Best cost so far of each SA and RoTS run against wall-clock time.}
+\label{fig:conv}
+\end{figure}
 
 \subsection{Which method, and why?}
 Table~\ref{tab:methods} gives each method a different budget. With the same
@@ -431,13 +438,6 @@ against the number of symbols they place differently from the best layout.}
 \label{fig:analysis}
 \end{figure}
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{convergence.pdf}
-\caption{Best cost so far of each SA and RoTS run against wall-clock time.}
-\label{fig:conv}
-\end{figure}
-
 \subsection{How good is ``best''?}
 The Gilmore--Lawler bound is \glb{}, so the best layout is at most
 \gapGLB\% above the true optimum. This gap is large, but it is mostly the
@@ -474,13 +474,6 @@ time of one RoTS run. The MILP stops at the time limit from $n=\milpFirstFail$.}
 
 \subsection{What changed in the layout}
 \begin{table}[t]
-\caption{Typing statistics on the held-out text.}
-\label{tab:metrics}
-\centering\footnotesize
-\input{generated/metrics.tex}
-\end{table}
-
-\begin{table}[t]
 \caption{Layouts found, top, home and bottom row.}
 \label{tab:layouts}
 \centering\footnotesize
@@ -499,6 +492,13 @@ Optimized & \fitTop\\
  & \fitBottom\\
 \bottomrule
 \end{tabular}
+\end{table}
+
+\begin{table}[t]
+\caption{Typing statistics on the held-out text.}
+\label{tab:metrics}
+\centering\footnotesize
+\input{generated/metrics.tex}
 \end{table}
 
 The optimized layout is shown in Fig.~\ref{fig:layouts} and
@@ -523,18 +523,18 @@ learning-cost objection: most of the gain comes from a few moves.
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{pareto.pdf}
-\caption{Effort against the number of symbols moved from Turkish-F or
-Turkish-Q (non-dominated solutions for 15 values of $\lambda$, held-out text).}
-\label{fig:pareto}
-\end{figure}
-
-\begin{figure}[t]
-\centering
 \includegraphics[width=\columnwidth]{finger_load.pdf}
 \caption{Share of keystrokes per finger (L5 = left little finger, R2 = right
 index finger, \dots) on the held-out text.}
 \label{fig:finger}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{pareto.pdf}
+\caption{Effort against the number of symbols moved from Turkish-F or
+Turkish-Q (non-dominated solutions for 15 values of $\lambda$, held-out text).}
+\label{fig:pareto}
 \end{figure}
 
 \subsection{Sensitivity to the effort model}
@@ -619,8 +619,7 @@ $n=34$. Measured keystroke data support the structure of the model, but put
 the speed gain over Turkish-F at about \tySaveFpct\%.
 
 The result must be read with its limits in mind. (i) \emph{The model is a
-proxy.} Measured typing data support its structure, but the predicted speed-up
-over Turkish-F is only about \tySaveFpct\%, and the data come from English
+proxy.} Measured typing data support its structure, but they come from English
 sentences typed by QWERTY users; a Turkish typist on a new layout may behave
 differently, and practice effects are larger than any layout effect. (ii) \emph{Learning cost.} A new layout must be
 learned. Fig.~\ref{fig:pareto} shows that a few moves give most of the gain,
