@@ -25,24 +25,23 @@ Student ID: 20220808048 \quad Optimization Term Project, Fall 2026}}
 
 \begin{abstract}
 Which key should each letter go on? We treat this human--computer interaction
-question as an optimization problem. Thirty-four symbols of written Turkish
-(the 29 letters, q, w, x, the period and the comma) must be placed on the 34
-letter keys of a standard keyboard so that the expected typing effort is as
-small as possible. The effort of a layout has a per-key part (finger travel
-and finger strength) and a per-transition part (same-finger, same-hand and
-row-jump penalties for consecutive keystrokes). Letter and letter-pair
-frequencies are estimated from \nArticles{} Turkish Wikipedia articles. The
-resulting problem is a symmetric Koopmans--Beckmann quadratic assignment
-problem (QAP), which is NP-hard and has $34!\approx3\cdot10^{38}$ feasible
-solutions. We solve it with simulated annealing and robust tabu search,
-compare them with constructive and local-search baselines, and prove with a
-dual-ascent lower bound that the best layout is within \daGap\% of optimal. On held-out text the best layout needs
-\impF\% less modelled effort than the standard Turkish-F layout and \impQ\%
-less than Turkish-Q, and it cuts same-finger bigrams from \sfbF\% to
-\sfbOpt\%. Equal-time tests and QAPLIB benchmarks show when tabu search is
-needed and when restarts suffice. Fitting the model to 1.2 million measured inter-key intervals
-confirms its structure but shows that this corresponds to only a few per cent
-faster typing. Moving ten symbols of Turkish-F gives most of the gain.
+question as an optimization problem: the 34 symbols of written Turkish (the 29
+letters, q, w, x, the period and the comma) are placed on the 34 letter keys of
+a keyboard so that the expected typing effort is minimal. Effort has a per-key
+part (finger travel and strength) and a per-transition part (same-finger,
+same-hand and row-jump penalties), weighted by letter and letter-pair
+frequencies from \nArticles{} Turkish Wikipedia articles. The result is a
+symmetric Koopmans--Beckmann quadratic assignment problem (QAP), NP-hard with
+$34!\approx3\cdot10^{38}$ solutions. We solve it with robust tabu search and
+simulated annealing, compare them with constructive, local-search and exact
+MILP baselines, and prove with a dual-ascent lower bound that the best layout
+is within \daGap\% of optimal. On held-out text it needs \impF\% less modelled
+effort than the standard Turkish-F layout and \impQ\% less than Turkish-Q, and
+it cuts same-finger bigrams from \sfbF\% to \sfbOpt\%; moving only ten symbols
+of Turkish-F gives most of this gain. Equal-time tests and QAPLIB benchmarks
+show when tabu search is needed and when simple restarts suffice. Finally,
+fitting the model to 1.2 million measured inter-key intervals confirms its
+structure but shows that the gain means only a few per cent faster typing.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -67,19 +66,18 @@ Pairwise interaction costs over a permutation give a quadratic assignment
 problem~\cite{koopmans1957}, one of the hardest problems in combinatorial
 optimization~\cite{sahni1976,loiola2007}.
 
-\textbf{Contribution.} (i) We write Turkish layout design as a symmetric QAP
-with an explicit, simple effort model and estimate its data from a Turkish
-corpus with a train/test split. (ii) We implement and compare five methods on
-it, from the Hungarian algorithm on the linear part to robust tabu search, and
-close most of the gap to optimality with a dual-ascent lower bound. (iii) We verify the heuristics against the exact optimum
-on sub-instances and against an exact MILP solver, show where the MILP stops
-being practical, compare the heuristics with equal time and statistical tests,
-explain the result by the fitness landscape, test the methods' own
-parameters, and validate our tabu search on QAPLIB. (iv) We test the result for robustness: repeated
-train/test splits, bootstrap intervals and different model weights. (v) We
-add a relearning penalty that shows how few moved keys give most of the gain,
-and (vi) we fit the weights of the effort model to 1.2 million measured
-keystroke intervals, which tells how large the gain is in milliseconds.
+\textbf{Contributions.} (i) \emph{Model:} we write Turkish layout design as a
+symmetric QAP with an explicit effort model whose data come from a Turkish
+corpus with a train/test split. (ii) \emph{Methods:} we implement five
+methods, from the Hungarian algorithm on the linear part to robust tabu
+search, compare them with equal time and statistical tests, explain the
+outcome by the fitness landscape and check their parameters. (iii)
+\emph{Verification:} we check the heuristics against exact enumeration, an
+exact MILP and QAPLIB benchmarks, and prove with a dual-ascent lower bound that
+the best layout is within \daGap\% of optimal. (iv) \emph{Critical
+evaluation:} we test robustness (repeated splits, bootstrap, other weights),
+quantify the cost of relearning, and fit the model to 1.2 million measured
+keystroke intervals to see what the gain means in milliseconds.
 
 Section~II reviews related work, Section~III states the model, Section~IV the
 methods, Section~V the setup, Section~VI the results, and Section~VII the
@@ -497,7 +495,9 @@ flattens well below the best layout.
 found (dashed) and the Gilmore--Lawler bound (dotted). The true optimum lies
 between the end of the bound curve and the dashed line.}
 \label{fig:bounds}
-\end{figure} On the \smallN{} exact sub-instances with
+\end{figure}
+
+On the \smallN{} exact sub-instances with
 $n=9$ the GLB was on average \smallGLBgap\% below the true optimum, while RoTS
 found the exact optimum in \smallHitsTS{} of \smallN{} cases, SA in
 \smallHitsSA{} and 5-start local search in \smallHitsLS. Together with
@@ -513,7 +513,8 @@ optimum in under a second. But its time grows exponentially: at
 $n=\milpFirstFail$ it stops at the time limit with a \milpFailGap\% gap, and on
 the full problem ($n=34$) its best layout after \milpLim\,s costs \milpFullObj{},
 \milpFullWorse\% worse than RoTS after \rotsFullTime\,s, while its lower bound
-(\milpFullBound) is no better than the Gilmore--Lawler bound. The LP relaxation
+(\milpFullBound) is no better than the Gilmore--Lawler bound and far below the
+dual-ascent bound. The LP relaxation
 of this linearization is weak, so branch-and-bound must enumerate a huge tree.
 This confirms the choice of a metaheuristic for the full problem, with exact
 methods as a check on small instances.
@@ -661,16 +662,19 @@ problem, estimated its data from Wikipedia text and solved it with
 metaheuristics whose design follows from the structure of the problem: a
 permutation search space, an exchange neighbourhood and $O(n)$ move
 evaluation. Robust tabu search, simulated annealing and multi-start local
-search agree on a layout that
-reduces modelled effort by \impF\% compared with Turkish-F, and the reduction
-holds on held-out text, over repeated splits and under different weights.
-Moving only ten symbols of Turkish-F gives \famFTen\% of this gain. With
-equal time, tabu search beats simulated annealing but not multi-start local
-search on our instance, whose good solutions are spread widely; on QAPLIB,
-tabu search is clearly the stronger method. An exact
-MILP confirms the heuristics up to $n=\milpMaxSolved$ but is no alternative at
-$n=34$. Measured keystroke data support the structure of the model, but put
-the speed gain over Turkish-F at about \tySaveFpct\%.
+search agree on a layout that reduces modelled effort by \impF\% compared with
+Turkish-F; the reduction holds on held-out text, over repeated splits and under
+different weights, and moving only ten symbols of Turkish-F gives \famFTen\%
+of it. A dual-ascent lower bound proves the layout to be within \daGap\% of
+optimal, while an exact MILP is no alternative beyond $n=\milpMaxSolved$.
+
+Two lessons go beyond keyboards. First, the best method depends on the
+instance: with equal time, tabu search beats simulated annealing but not
+simple restarts on our instance, whose good solutions are spread widely, while
+on QAPLIB tabu search is clearly stronger; such claims should be tested with
+equal budgets. Second, a large modelled gain can be a small real one: measured
+keystroke data support the structure of the model but put the speed gain over
+Turkish-F at about \tySaveFpct\%.
 
 The result must be read with its limits in mind. (i) \emph{The model is a
 proxy.} Measured typing data support its structure, but they come from English
@@ -684,8 +688,8 @@ statistics (more punctuation, digits and English words). (iv) \emph{Scope.}
 We ignore capital letters, digits and symbols, trigrams, rolls and the thumb,
 and we fixed the key set. (v) \emph{Optimality.} Our best lower bound leaves a
 gap of \daGap\%, and the exact MILP only reaches $n=\milpMaxSolved$; that the
-layout is optimal is supported by evidence, not proved. Future work could compute stronger
-lower bounds and test the layouts in a learning study with several
+layout is optimal is supported by evidence, not proved. Future work could
+compute stronger lower bounds and test the layouts in a learning study with several
 typists~\cite{feit2021}.
 
 \section*{Code and Data}
