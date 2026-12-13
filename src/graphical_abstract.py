@@ -61,13 +61,13 @@ ax.text(5.65, 2.85, r"$+\sum_{i,j} b_{ij}\,d_{\pi(i)\pi(j)}$", ha="center", font
 ax.text(5.65, 2.2, "c: finger travel + finger strength", ha="center", fontsize=9.5)
 ax.text(5.65, 1.9, "d: same-finger, same-hand,", ha="center", fontsize=9.5)
 ax.text(5.65, 1.62, "row-jump transitions", ha="center", fontsize=9.5)
-ax.text(5.65, 1.05, "NP-hard, 34! ≈ 3·10³⁸ layouts", ha="center", fontsize=10, color="#a0461b")
-ax.text(5.65, 0.72, "Gilmore–Lawler lower bound", ha="center", fontsize=9.5)
+ax.text(5.65, 1.1, "NP-hard, 34! ≈ 3·10³⁸ layouts", ha="center", fontsize=10, color="#a0461b")
+ax.text(5.65, 0.75, "Gilmore–Lawler bound, exact MILP up to n = " + NUM["milpMaxSolved"], ha="center", fontsize=9.5)
 arrow(7.5, 8.0)
 
 # 3. result
 box(8.1, 0.5, 4.7, 3.9, "#eef7ee")
-ax.text(10.45, 4.1, "3  Solve: robust tabu search / SA", ha="center", fontweight="bold", fontsize=13)
+ax.text(10.45, 4.1, "3  Solve and check", ha="center", fontweight="bold", fontsize=13)
 p = layout_to_perm(tuple(R["best_layout"]))
 inv = [0] * 34
 for s_, k in enumerate(p):
@@ -91,9 +91,11 @@ lines = [f"effort / keystroke (test):  Q {Q:.3f}   F {F:.3f}   opt {best:.3f}",
          f"same-finger bigrams: {100 * mt['Turkish-F']['same_finger_bigrams']:.1f}% (F) → "
          f"{100 * mt['Optimized']['same_finger_bigrams']:.1f}%",
          f"moving only 10 keys of Turkish-F gives {NUM['famFTen']}% of the gain",
-         f"measured typing (136M Keystrokes): ~{NUM['tySaveFpct']}% faster than F"]
+         f"measured typing (136M Keystrokes): ~{NUM['tySaveFpct']}% faster than F",
+         f"same time: tabu search ≈ restarts > SA (p < 0.001)",
+         f"tabu search on QAPLIB: best known on {NUM['qlHits']}/{NUM['qlN']} instances"]
 for i, t in enumerate(lines):
-    ax.text(10.45, 2.15 - i * 0.34, t, ha="center", fontsize=9.5, fontweight="bold" if i == 1 else None)
+    ax.text(10.45, 2.2 - i * 0.255, t, ha="center", fontsize=9.2, fontweight="bold" if i == 1 else None)
 
 fig.savefig(ROOT / "graphical_abstract.png", dpi=200)
 fig.savefig(ROOT / "graphical_abstract.pdf")
