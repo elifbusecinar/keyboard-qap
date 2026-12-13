@@ -35,17 +35,14 @@ frequencies are estimated from \nArticles{} Turkish Wikipedia articles. The
 resulting problem is a symmetric Koopmans--Beckmann quadratic assignment
 problem (QAP), which is NP-hard and has $34!\approx3\cdot10^{38}$ feasible
 solutions. We solve it with simulated annealing and robust tabu search,
-compare them with constructive and local-search baselines, bound the optimum
-with the Gilmore--Lawler bound, and check the heuristics against exact
-enumeration on small sub-instances. On held-out text the best layout needs
+compare them with constructive and local-search baselines, and prove with a
+dual-ascent lower bound that the best layout is within \daGap\% of optimal. On held-out text the best layout needs
 \impF\% less modelled effort than the standard Turkish-F layout and \impQ\%
 less than Turkish-Q, and it cuts same-finger bigrams from \sfbF\% to
 \sfbOpt\%. Equal-time tests and QAPLIB benchmarks show when tabu search is
 needed and when restarts suffice. Fitting the model to 1.2 million measured inter-key intervals
 confirms its structure but shows that this corresponds to only a few per cent
-faster typing. We also show that moving ten symbols of Turkish-F gives most of
-the gain, that an exact MILP fails beyond $n=\milpMaxSolved$, and discuss what the
-model leaves out.
+faster typing. Moving ten symbols of Turkish-F gives most of the gain.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -74,11 +71,11 @@ optimization~\cite{sahni1976,loiola2007}.
 with an explicit, simple effort model and estimate its data from a Turkish
 corpus with a train/test split. (ii) We implement and compare five methods on
 it, from the Hungarian algorithm on the linear part to robust tabu search, and
-report a lower bound. (iii) We verify the heuristics against the exact optimum
+close most of the gap to optimality with a dual-ascent lower bound. (iii) We verify the heuristics against the exact optimum
 on sub-instances and against an exact MILP solver, show where the MILP stops
 being practical, compare the heuristics with equal time and statistical tests,
-explain the result by the fitness landscape, and validate our tabu search on
-QAPLIB. (iv) We test the result for robustness: repeated
+explain the result by the fitness landscape, test the methods' own
+parameters, and validate our tabu search on QAPLIB. (iv) We test the result for robustness: repeated
 train/test splits, bootstrap intervals and different model weights. (v) We
 add a relearning penalty that shows how few moved keys give most of the gain,
 and (vi) we fit the weights of the effort model to 1.2 million measured
@@ -258,7 +255,20 @@ $\pi\gets$ random permutation; $\pi^\ast\gets\pi$\\
 bounds the interaction cost of symbol $i$ on key $k$ by the minimum scalar
 product of row $i$ of $G$ and row $k$ of $D$ (one sorted up, the other down),
 and solves a linear assignment over these bounds. It tells us how far from
-optimal a solution can at most be.
+optimal a solution can at most be. We also compute two stronger bounds from the
+literature. The eigenvalue projection bound (PB)~\cite{hadley1992} writes a
+permutation matrix as $X=\tfrac1n ee^\top+VYV^\top$ with $V^\top e=0$ and $Y$
+orthogonal, and bounds the quadratic part by the minimum scalar product of the
+eigenvalues of $V^\top GV$ and $V^\top DV$. The dual-ascent bound (DA), in the
+style of Hahn and Grant~\cite{hahn1998}, works on the costs
+$c_{ikjl}=\tfrac12g_{ij}d_{kl}$ of the products $X_{ik}X_{jl}$ and repeats
+three moves that do not change the objective on permutations: for every $(i,k)$
+it solves the assignment problem over $c_{ik\cdot\cdot}$ and moves its value
+into $a_{ik}$; it solves the assignment problem over $a$ and moves its value
+into a constant; and it spreads what is left of $a_{ik}$ evenly over the $n-1$
+terms $c_{ikjl}$ and balances $c_{ikjl}$ with $c_{jlik}$. All remaining costs
+stay nonnegative, so the constant is a lower bound; it never decreases, and
+its first value is the GLB. We run \daIters{} iterations.
 
 \emph{Exact check.} For sub-instances with $n=9$ (random subsets of 9 symbols
 and 9 keys of the real instance) we enumerate all $9!=362{,}880$ permutations
@@ -439,19 +449,62 @@ against the number of symbols they place differently from the best layout.}
 \label{fig:analysis}
 \end{figure}
 
+\subsection{Are the algorithm parameters well chosen?}
+Each metaheuristic has its own parameters, and a comparison is only fair if
+both are reasonably tuned. Table~\ref{tab:params} changes one parameter at a
+time (\prRuns{} new runs each, same budgets as in Fig.~\ref{fig:analysis}a).
+For RoTS, Taillard's tenure of about $n$ is the best choice; tenures from
+$0.5n$ to $2n$ are almost as good, while very short tenures let the search
+cycle and very long ones block too many moves. RoTS is much more sensitive to
+the diversification period: forcing moves after $0.5n^2$ iterations disturbs
+the search too often, after $8n^2$ too rarely. For SA, a lower initial
+acceptance (a colder start) helps somewhat, but no setting, not even four times
+the iterations, brings SA close to RoTS; the differences between SA settings
+are also of the size of the run-to-run noise. The weaker results of SA are
+therefore not caused by a badly chosen default.
+
+\begin{table}[t]
+\caption{Parameter sensitivity on the keyboard instance: mean and worst gap to
+the best known layout and runs (of \prRuns) that reach it. One parameter
+changed at a time; defaults: tenure $[0.9n,1.1n]$ and diversification after
+$2n^2$ (RoTS), initial acceptance 0.5, final temperature $10^{-5}$ and
+250{,}000 iterations (SA).}
+\label{tab:params}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{generated/params.tex}
+\end{table}
+
 \subsection{How good is ``best''?}
 The Gilmore--Lawler bound is \glb{}, so the best layout is at most
-\gapGLB\% above the true optimum. This gap is large, but it is mostly the
-weakness of the bound, not of the heuristic: the GLB is only slightly
-above the linear part alone (\linOnly{}), because it bounds every symbol's
-interaction cost independently. On the \smallN{} exact sub-instances with
+\gapGLB\% above the true optimum. This gap is mostly the weakness of the
+bound: the GLB is only slightly above the linear part alone (\linOnly{}),
+because it bounds every symbol's interaction cost independently. The
+projection bound is even useless here (\pb), presumably because the
+eigenvalues of the dense, very uneven flow matrix are widely spread. (Our implementation reproduces the published values on nug20:
+GLB \nugGLB, PB \nugPB, BKS \nugBKS.) The dual-ascent bound, in contrast,
+rises quickly (Fig.~\ref{fig:bounds}): after 10 iterations it is \daTen{}
+(gap \daTenGap\%), after 100 the gap is \daHundredGap\%, and after
+\daIters{} iterations (\daTime\,min) the bound is \da{}. The best layout is
+therefore \emph{proved} to be at most \daGap\% above the optimum, a third of
+the GLB gap. The rest of the gap is most likely again the bound: the curve
+flattens well below the best layout.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{bounds.pdf}
+\caption{Dual-ascent lower bound against iterations, with the best layout
+found (dashed) and the Gilmore--Lawler bound (dotted). The true optimum lies
+between the end of the bound curve and the dashed line.}
+\label{fig:bounds}
+\end{figure} On the \smallN{} exact sub-instances with
 $n=9$ the GLB was on average \smallGLBgap\% below the true optimum, while RoTS
 found the exact optimum in \smallHitsTS{} of \smallN{} cases, SA in
 \smallHitsSA{} and 5-start local search in \smallHitsLS. Together with
 several independent runs agreeing on the best value, this gives good evidence,
-but not a proof, that the layout is optimal or very close to optimal for our
-model. Closing the gap would need stronger bounds (e.g.\ semidefinite or
-Lagrangean relaxations~\cite{karrenbauer2014}).
+beyond the proven \daGap\%, that the layout is optimal or very close to optimal
+for our model. Closing the gap completely would need still stronger bounds
+(e.g.\ semidefinite relaxations or higher-level RLT~\cite{karrenbauer2014}).
 
 \emph{Can an exact solver do better?} Fig.~\ref{fig:milp} shows the
 Kaufman--Broeckx MILP. It proves optimality up to $n=\milpMaxSolved$
@@ -629,9 +682,9 @@ move is to learn.
 (iii) \emph{The corpus} is encyclopedic text; chat, code or e-mail have other
 statistics (more punctuation, digits and English words). (iv) \emph{Scope.}
 We ignore capital letters, digits and symbols, trigrams, rolls and the thumb,
-and we fixed the key set. (v) \emph{Optimality.} The Gilmore--Lawler bound is
-too weak to prove optimality, and the exact MILP only reaches $n=\milpMaxSolved$;
-the sub-instance checks are evidence only. Future work could compute stronger
+and we fixed the key set. (v) \emph{Optimality.} Our best lower bound leaves a
+gap of \daGap\%, and the exact MILP only reaches $n=\milpMaxSolved$; that the
+layout is optimal is supported by evidence, not proved. Future work could compute stronger
 lower bounds and test the layouts in a learning study with several
 typists~\cite{feit2021}.
 

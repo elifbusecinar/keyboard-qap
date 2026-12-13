@@ -1,0 +1,22 @@
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+ & Setting & Mean gap [\%] & Worst [\%] & Hits \\
+\midrule
+RoTS & tenure $[0.1n{,} 0.2n]$ & 0.27 & 0.95 & 2/10 \\
+ & tenure $[0.45n{,} 0.55n]$ & 0.08 & 0.68 & 8/10 \\
+ & tenure $[0.9n{,} 1.1n]$ (default) & 0.02 & 0.12 & 7/10 \\
+ & tenure $[1.8n{,} 2.2n]$ & 0.03 & 0.12 & 3/10 \\
+ & tenure $[3.6n{,} 4.4n]$ & 0.14 & 0.42 & 1/10 \\
+ & diversification after 0.5$n^2$ & 2.68 & 6.72 & 1/10 \\
+ & diversification after 8$n^2$ & 0.85 & 4.33 & 3/10 \\
+\midrule
+SA & initial acceptance 0.1 & 0.31 & 1.62 & 5/10 \\
+ & initial acceptance 0.3 & 0.80 & 2.57 & 2/10 \\
+ & initial acceptance 0.5 (default) & 0.52 & 1.81 & 1/10 \\
+ & initial acceptance 0.8 & 1.17 & 2.40 & 1/10 \\
+ & final temperature $10^{-3}$ & 0.58 & 2.34 & 1/10 \\
+ & final temperature $10^{-7}$ & 0.96 & 3.21 & 2/10 \\
+ & 62{,}500 iterations & 1.78 & 4.33 & 0/10 \\
+ & 1{,}000{,}000 iterations & 0.88 & 2.30 & 4/10 \\
+\bottomrule
+\end{tabular}

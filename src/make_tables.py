@@ -168,6 +168,21 @@ nums.update({"qlN": len(QL), "qlHits": sum(r["hits"] > 0 for r in QL),
              "qlIters": f"{AN['budgets']['qaplib_iters']:,}".replace(",", "{,}"),
              "qlMaxTime": f"{max(r['time_s'] for r in QL):.1f}"})
 
+# ---- lower bounds (src/bounds.py)
+BD = json.loads((ROOT / "results" / "bounds.json").read_text(encoding="utf-8"))
+bk, tr_ = BD["best_known"], BD["da_trace"]
+gap = lambda lb: f"{100 * (bk - lb) / bk:.1f}"
+nums.update({"pb": f"{BD['pb']:.2f}", "da": f"{BD['da']:.4f}", "daIters": f"{BD['da_iters']:,}".replace(",", "{,}"),
+             "daGap": gap(BD["da"]), "daTen": f"{tr_[9]:.4f}", "daTenGap": gap(tr_[9]),
+             "daHundredGap": gap(tr_[99]), "daTime": f"{BD['da_time_s'] / 60:.0f}",
+             "nugGLB": f"{BD['nug20']['glb']:.0f}", "nugPB": f"{BD['nug20']['pb']:.0f}",
+             "nugDA": f"{BD['nug20']['da']:.0f}", "nugBKS": BD["nug20"]["bks"],
+             "nugDAIters": BD["nug20"]["da_iters"]})
+
+# ---- parameter sensitivity (src/params.py)
+PR = json.loads((ROOT / "results" / "params.json").read_text(encoding="utf-8"))
+nums.update({"prRuns": PR["runs"]})
+
 with (OUT / "numbers.tex").open("w", encoding="utf-8") as f:
     for k, v in nums.items():
         f.write(f"\\newcommand{{\\{k}}}{{{v}}}\n")
@@ -206,4 +221,20 @@ for r in QL:
                  f"{r['ls_mean_gap_pct']:.2f} \\\\".replace(",", "{,}"))
 lines += [r"\bottomrule", r"\end{tabular}"]
 (OUT / "qaplib.tex").write_text("\n".join(lines), encoding="utf-8")
+# ---- parameter table
+lines = [r"\begin{tabular}{@{}llrrr@{}}", r"\toprule",
+         r" & Setting & Mean gap [\%] & Worst [\%] & Hits \\", r"\midrule"]
+last = None
+for r in PR["rows"]:
+    if last is not None and r["method"] != last:
+        lines.append(r"\midrule")
+    setting = r["setting"].replace("n^2", "$n^2$").replace("tenure [", "tenure $[").replace("n]", "n]$")
+    setting = setting.replace("1e-07", "$10^{-7}$").replace("0.001", "$10^{-3}$").replace(",", "{,}")
+    if (r["method"] == "RoTS" and "[0.9n" in r["setting"]) or (r["method"] == "SA" and "acceptance 0.5" in r["setting"]):
+        setting += " (default)"
+    lines.append(f"{r['method'] if r['method'] != last else ''} & {setting} & {r['mean_gap_pct']:.2f} & "
+                 f"{r['worst_gap_pct']:.2f} & {r['hits']}/{PR['runs']} \\\\")
+    last = r["method"]
+lines += [r"\bottomrule", r"\end{tabular}"]
+(OUT / "params.tex").write_text("\n".join(lines), encoding="utf-8")
 print("wrote", ", ".join(p.name for p in OUT.iterdir()))

@@ -62,7 +62,7 @@ ax.text(5.65, 2.2, "c: finger travel + finger strength", ha="center", fontsize=9
 ax.text(5.65, 1.9, "d: same-finger, same-hand,", ha="center", fontsize=9.5)
 ax.text(5.65, 1.62, "row-jump transitions", ha="center", fontsize=9.5)
 ax.text(5.65, 1.1, "NP-hard, 34! ≈ 3·10³⁸ layouts", ha="center", fontsize=10, color="#a0461b")
-ax.text(5.65, 0.75, "Gilmore–Lawler bound, exact MILP up to n = " + NUM["milpMaxSolved"], ha="center", fontsize=9.5)
+ax.text(5.65, 0.75, f"lower bound: best layout within {NUM['daGap']}% of optimal", ha="center", fontsize=9.5)
 arrow(7.5, 8.0)
 
 # 3. result

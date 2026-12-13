@@ -1,0 +1,15 @@
+{'method': 'RoTS', 'setting': 'tenure [0.1n, 0.2n]', 'mean_gap_pct': 0.2738808976549746, 'worst_gap_pct': 0.9524819926259317, 'hits': 2, 'time_s': 1.883492169999954}
+{'method': 'RoTS', 'setting': 'tenure [0.45n, 0.55n]', 'mean_gap_pct': 0.07570289343037662, 'worst_gap_pct': 0.6812807138626161, 'hits': 8, 'time_s': 1.5396760899988293}
+{'method': 'RoTS', 'setting': 'tenure [0.9n, 1.1n]', 'mean_gap_pct': 0.016921681483438814, 'worst_gap_pct': 0.11614308962288993, 'hits': 7, 'time_s': 1.4912402999994812}
+{'method': 'RoTS', 'setting': 'tenure [1.8n, 2.2n]', 'mean_gap_pct': 0.030727951605153292, 'worst_gap_pct': 0.12022277560164128, 'hits': 3, 'time_s': 1.5615829800008214}
+{'method': 'RoTS', 'setting': 'tenure [3.6n, 4.4n]', 'mean_gap_pct': 0.144778127498252, 'worst_gap_pct': 0.41879411104500375, 'hits': 1, 'time_s': 1.4265332300019509}
+{'method': 'RoTS', 'setting': 'diversification after 0.5n^2', 'mean_gap_pct': 2.6817471675898354, 'worst_gap_pct': 6.723306987177759, 'hits': 1, 'time_s': 1.2848519299994223}
+{'method': 'RoTS', 'setting': 'diversification after 8n^2', 'mean_gap_pct': 0.849837104278505, 'worst_gap_pct': 4.3256181510378555, 'hits': 3, 'time_s': 1.4366861900001822}
+{'method': 'SA', 'setting': 'initial acceptance 0.1', 'mean_gap_pct': 0.3051595582460089, 'worst_gap_pct': 1.618108349998494, 'hits': 5, 'time_s': 1.366231599999446}
+{'method': 'SA', 'setting': 'initial acceptance 0.3', 'mean_gap_pct': 0.8040641276334167, 'worst_gap_pct': 2.568754787917081, 'hits': 2, 'time_s': 1.4039718300009554}
+{'method': 'SA', 'setting': 'initial acceptance 0.5', 'mean_gap_pct': 0.5224099761798789, 'worst_gap_pct': 1.8082118245817789, 'hits': 1, 'time_s': 1.3502423000019916}
+{'method': 'SA', 'setting': 'initial acceptance 0.8', 'mean_gap_pct': 1.166781933445032, 'worst_gap_pct': 2.400240714536165, 'hits': 1, 'time_s': 1.3743912300000374}
+{'method': 'SA', 'setting': 'final temperature 0.001', 'mean_gap_pct': 0.5801026879879349, 'worst_gap_pct': 2.3382485915084663, 'hits': 1, 'time_s': 1.353625580001244}
+{'method': 'SA', 'setting': 'final temperature 1e-07', 'mean_gap_pct': 0.9617388295063494, 'worst_gap_pct': 3.2093109361664984, 'hits': 2, 'time_s': 1.3712758799978473}
+{'method': 'SA', 'setting': '62,500 iterations', 'mean_gap_pct': 1.7785131794335454, 'worst_gap_pct': 4.3256181510378555, 'hits': 0, 'time_s': 0.33669647000133407}
+{'method': 'SA', 'setting': '1,000,000 iterations', 'mean_gap_pct': 0.8819743360925748, 'worst_gap_pct': 2.2993982106652933, 'hits': 4, 'time_s': 5.276553409999178}

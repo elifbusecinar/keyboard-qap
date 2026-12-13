@@ -7,8 +7,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from layout import LAYOUTS, QAP, Weights, layout_to_perm, pair_costs, perm_to_rows  # noqa: E402
-from solvers import (brute_force, gilmore_lawler_bound, local_search,  # noqa: E402
-                     robust_tabu_search, simulated_annealing)
+from solvers import (brute_force, dual_ascent_bound, gilmore_lawler_bound, local_search,  # noqa: E402
+                     projection_bound, robust_tabu_search, simulated_annealing)
 
 
 def random_qap(n, rng):
@@ -37,7 +37,11 @@ def test_small_exact():
     for t in range(5):
         q = random_qap(8, rng)
         _, opt = brute_force(q)
-        assert gilmore_lawler_bound(q) <= opt + 1e-9
+        glb = gilmore_lawler_bound(q)
+        assert glb <= opt + 1e-9
+        assert projection_bound(q) <= opt + 1e-9
+        da, tr = dual_ascent_bound(q, iters=20, record=True)
+        assert abs(tr[0] - glb) < 1e-9 and da <= opt + 1e-9 and da >= glb - 1e-9
         sa = simulated_annealing(q, iters=20000, seed=t)["cost"]
         ts = robust_tabu_search(q, iters=300, seed=t)["cost"]
         assert sa >= opt - 1e-9 and ts >= opt - 1e-9

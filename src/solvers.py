@@ -31,6 +31,103 @@ def gilmore_lawler_bound(q: QAP) -> float:
     return float(L[r, c].sum())
 
 
+def projection_bound(q: QAP, alpha: np.ndarray | None = None, beta: np.ndarray | None = None) -> float:
+    """Eigenvalue projection bound of Hadley, Rendl and Wolkowicz (1992).
+
+    The objective is tr(C X^T) + tr(A X B X^T) with A = G/2, B = D. Writing a
+    permutation matrix as X = ee^T/n + V Y V^T (V orthonormal basis of e^perp,
+    Y orthogonal) splits it into a constant, a linear term in X and
+    tr(A' Y B' Y^T), A' = V^T A V, B' = V^T B V, which is bounded below by the
+    minimum scalar product of the eigenvalues of A' and B'. The linear part is
+    minimized exactly by a linear assignment.
+
+    alpha, beta: optional diagonal shifts. Adding diag(alpha) to A and diag(beta)
+    to B and subtracting the matching linear terms leaves the objective on
+    permutations unchanged but changes the bound, so they can be tuned.
+    """
+    n = q.n
+    A = 0.5 * q.G.copy()
+    B = q.D.copy()
+    C = q.C.copy()
+    if alpha is not None:
+        A += np.diag(alpha)
+        C -= np.outer(alpha, np.diag(q.D))            # alpha_i * B_kk (diag of D is 0 here)
+    if beta is not None:
+        B += np.diag(beta)
+        C -= np.outer(np.diag(A), beta)              # A_ii * beta_k
+    e = np.ones(n)
+    # orthonormal basis of the complement of e
+    Q, _ = np.linalg.qr(np.column_stack([e, np.eye(n)[:, :n - 1]]))
+    V = Q[:, 1:]
+    lam = np.linalg.eigvalsh(V.T @ A @ V)            # ascending
+    mu = np.linalg.eigvalsh(V.T @ B @ V)[::-1]       # descending
+    r, s_ = A @ e, B @ e
+    L = C + (2.0 / n) * np.outer(r, s_)
+    ri, ci = linear_sum_assignment(L)
+    return float(lam @ mu - A.sum() * B.sum() / n ** 2 + L[ri, ci].sum())
+
+
+def _lap_with_duals(M: np.ndarray) -> tuple[float, np.ndarray]:
+    """Optimal value of the linear assignment on M and the reduced matrix
+    M - u - w >= 0 for optimal duals u, w (from the optimal assignment by
+    Bellman-Ford on the difference constraints w_l - w_sigma(j) <= M_jl - M_j,sigma(j))."""
+    m = M.shape[0]
+    r, c = linear_sum_assignment(M)
+    sigma = np.empty(m, dtype=int); sigma[r] = c
+    W = np.empty((m, m))
+    W[sigma, :] = M - M[np.arange(m), sigma][:, None]   # arc sigma(j) -> l
+    w = np.zeros(m)
+    for _ in range(m):
+        nw = np.minimum(w, (w[:, None] + W).min(axis=0))
+        if np.allclose(nw, w, rtol=0, atol=1e-15):
+            break
+        w = nw
+    u = M[np.arange(m), sigma] - w[sigma]
+    R = M - u[:, None] - w[None, :]
+    return float(M[r, c].sum()), np.maximum(R, 0.0)
+
+
+def dual_ascent_bound(q: QAP, iters: int = 50, record: bool = False):
+    """Lower bound by dual ascent in the style of Hahn and Grant (1998).
+
+    The objective is written as sum B_ik x_ik + sum C_ikjl x_ik x_jl over i != j,
+    k != l. Three cost-preserving moves are repeated: (1) for every (i, k), the
+    assignment problem over C_ik.. is solved and its value moved into B_ik,
+    leaving nonnegative reduced costs; (2) the assignment problem over B is
+    solved and its value moved into a constant; (3) the remaining B is spread
+    back over the quadratic costs and each pair C_ikjl, C_jlik is balanced.
+    Since every remaining cost is nonnegative, the constant is a lower bound;
+    iteration 1 equals the Gilmore-Lawler bound.
+    """
+    n = q.n
+    B = q.C.copy()
+    C = 0.5 * q.G[:, None, :, None] * q.D[None, :, None, :]     # C[i, k, j, l]
+    idx = [np.delete(np.arange(n), i) for i in range(n)]
+    const, trace = 0.0, []
+    for it in range(iters):
+        for i in range(n):
+            ji = idx[i]
+            for k in range(n):
+                lk = idx[k]
+                sub = C[i, k][np.ix_(ji, lk)]
+                v, R = _lap_with_duals(sub)
+                C[i, k][np.ix_(ji, lk)] = R
+                B[i, k] += v
+        v, RB = _lap_with_duals(B)
+        const += v
+        trace.append(const)
+        # spread the reduced linear costs over the n-1 quadratic terms of each (i, k)
+        share = RB / (n - 1)
+        C += share[:, :, None, None]
+        for i in range(n):
+            C[i, :, i, :] = 0.0
+        for k in range(n):
+            C[:, k, :, k] = 0.0
+        B = np.zeros((n, n))
+        C = 0.5 * (C + C.transpose(2, 3, 0, 1))
+    return (const, trace) if record else const
+
+
 # --------------------------------------------------------------------------- constructive
 def linear_assignment(q: QAP) -> np.ndarray:
     """Optimal layout if bigrams are ignored (Hungarian algorithm on C)."""
@@ -89,7 +186,7 @@ def multistart_local_search(q: QAP, starts: int, seed: int) -> dict:
 # --------------------------------------------------------------------------- simulated annealing
 def simulated_annealing(q: QAP, iters: int = 200_000, seed: int = 0,
                         p0: np.ndarray | None = None, t_end: float = 1e-5,
-                        record_every: int = 1000) -> dict:
+                        record_every: int = 1000, accept0: float = 0.5) -> dict:
     """Swap-neighbourhood SA with geometric cooling; T0 from the mean |delta|
     of random moves so that ~50% of uphill moves are accepted at the start."""
     rng = np.random.default_rng(seed)
@@ -97,7 +194,7 @@ def simulated_annealing(q: QAP, iters: int = 200_000, seed: int = 0,
     p = rng.permutation(n) if p0 is None else p0.copy()
     cur = q.cost(p)
     sample = [abs(q.delta(p, *rng.choice(n, 2, replace=False))) for _ in range(500)]
-    t0_temp = np.mean(sample) / math.log(2.0)
+    t0_temp = np.mean(sample) / math.log(1.0 / accept0)   # mean uphill move accepted w.p. accept0
     alpha = (t_end / t0_temp) ** (1.0 / iters)
     T = t0_temp
     best_p, best = p.copy(), cur
@@ -125,7 +222,7 @@ def simulated_annealing(q: QAP, iters: int = 200_000, seed: int = 0,
 # --------------------------------------------------------------------------- robust tabu search
 def robust_tabu_search(q: QAP, iters: int = 5000, seed: int = 0,
                        p0: np.ndarray | None = None, record_every: int = 10,
-                       aspiration: int | None = None) -> dict:
+                       aspiration: int | None = None, tenure: tuple[float, float] = (0.9, 1.1)) -> dict:
     """Taillard's robust tabu search (1991): best non-tabu 2-exchange each step,
     a move is tabu if it puts both units back on locations they held recently,
     random tenure in [0.9n, 1.1n], aspiration by the best cost found, and
@@ -137,7 +234,7 @@ def robust_tabu_search(q: QAP, iters: int = 5000, seed: int = 0,
     best_p, best = p.copy(), cur
     tabu = np.zeros((n, n), dtype=int)  # tabu[i, k]: iteration until which i may not return to k
     last = np.zeros((n, n), dtype=int)  # last[i, k]: last iteration at which i left location k
-    lo, hi = int(0.9 * n), int(math.ceil(1.1 * n))
+    lo, hi = max(1, int(tenure[0] * n)), int(math.ceil(tenure[1] * n))
     asp = aspiration if aspiration is not None else 2 * n * n
     iu = np.triu_indices(n, 1)
     trace = []
