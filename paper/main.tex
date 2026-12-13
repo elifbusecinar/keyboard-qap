@@ -23,8 +23,8 @@
 \maketitle
 
 \begin{abstract}
-Which key should each letter go on? We treat this everyday design question
-as an optimization problem. Thirty-four symbols of written Turkish
+Which key should each letter go on? We treat this human--computer interaction
+question as an optimization problem. Thirty-four symbols of written Turkish
 (the 29 letters, q, w, x, the period and the comma) must be placed on the 34
 letter keys of a standard keyboard so that the expected typing effort is as
 small as possible. The effort of a layout has a per-key part (finger travel
@@ -179,7 +179,12 @@ beyond what exact methods solve in reasonable time~\cite{anstreicher2002}.
 
 % ==========================================================================
 \section{Method}
-The structure of the problem drives the choice of methods: the feasible set is
+The structure of the problem drives the choice of methods. Gradient-based and
+convex methods do not apply: the feasible set is discrete and the objective is
+indefinite, so a continuous relaxation has neither a convex objective nor
+integral optima. Exact branch-and-bound is possible but expensive (we test it
+below). We therefore use metaheuristics that work directly on permutations:
+the feasible set is
 the set of permutations, the natural neighbourhood is the exchange of two
 symbols, and because the cost is a sum of pair terms, the change caused by an
 exchange can be computed in $O(n)$ instead of $O(n^2)$. For symmetric $G$ and
@@ -213,14 +218,37 @@ $1/2$; $T$ decreases geometrically to $10^{-5}$ over \saIters{} iterations;
 the best solution is polished with local search.
 
 \emph{5) Robust tabu search (RoTS)}~\cite{taillard1991}. Each iteration
-performs the best exchange that is not tabu, even if it is uphill. After an
-exchange, putting either symbol back on its old key is tabu for a random
-tenure in $[0.9n,1.1n]$ iterations; a tabu move is allowed if it improves on
-the best solution (aspiration). For long-term diversification, a move that
+performs the best exchange that is not tabu, even if it is uphill, so the
+search can leave local optima. When a symbol leaves a key, returning it there
+is forbidden for a random tenure in $[0.9n,1.1n]$ iterations, and an exchange
+is tabu if it would return \emph{both} symbols to forbidden keys. A tabu move
+is allowed if it improves on the best solution (aspiration). For long-term diversification, a move that
 puts both symbols on keys they have not held for $2n^2$ iterations is forced.
 Each iteration evaluates all $\binom{n}{2}$ exchanges with one matrix product.
 We use \tsIters{} iterations per run, and also run RoTS without the
-diversification rule as an ablation.
+diversification rule as an ablation. Algorithm~1 summarizes the method.
+
+\begin{figure}[t]
+\footnotesize
+\hrule\vspace{2pt}
+\textbf{Algorithm 1:} Robust tabu search for \eqref{eq:qap}
+\vspace{2pt}\hrule\vspace{3pt}
+\begin{tabbing}
+\quad\=\quad\=\quad\=\kill
+\textbf{Input:} $a, G, D$, iterations $T$, tenure range $[0.9n,1.1n]$\\
+$\pi\gets$ random permutation; $\pi^\ast\gets\pi$\\
+\textbf{for} $t=1,\dots,T$ \textbf{do}\\
+\>compute all $\Delta_{rs}$ with one product $A=GD^\pi$\\
+\>\textbf{if} some exchange puts both symbols on keys not held\\
+\>\>for $2n^2$ iterations \textbf{then} take the best such exchange\\
+\>\textbf{else} take the best $(r,s)$ that is not tabu or gives\\
+\>\>$E(\pi)+\Delta_{rs}<E(\pi^\ast)$\\
+\>forbid $r$ on $\pi(r)$ and $s$ on $\pi(s)$ for a random tenure\\
+\>swap $\pi(r)\leftrightarrow\pi(s)$; \textbf{if} $E(\pi)<E(\pi^\ast)$ \textbf{then} $\pi^\ast\gets\pi$\\
+\textbf{return} $\pi^\ast$
+\end{tabbing}
+\vspace{-6pt}\hrule
+\end{figure}
 
 \emph{Lower bound.} The Gilmore--Lawler bound (GLB)~\cite{gilmore1962,lawler1963}
 bounds the interaction cost of symbol $i$ on key $k$ by the minimum scalar
