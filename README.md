@@ -35,6 +35,7 @@ paper/                     IEEE paper (LaTeX)
 pip install -r requirements.txt
 python tests/test_qap.py
 python src/experiments.py          # ~ a few minutes on a laptop
+python src/experiments.py --layouts-figure   # only redraw Fig. 1 from results/results.json
 python src/extensions.py           # ~ 15 minutes (MILP time limits)
 python src/typing_model.py         # uses data/keystroke_pairs.csv
 python src/make_tables.py

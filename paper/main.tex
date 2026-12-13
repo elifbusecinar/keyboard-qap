@@ -23,8 +23,8 @@
 \maketitle
 
 \begin{abstract}
-Which key should each letter go on? We treat this computer engineering
-question as an optimization problem. Thirty-four symbols of written Turkish
+Which key should each letter go on? We treat this everyday design question
+as an optimization problem. Thirty-four symbols of written Turkish
 (the 29 letters, q, w, x, the period and the comma) must be placed on the 34
 letter keys of a standard keyboard so that the expected typing effort is as
 small as possible. The effort of a layout has a per-key part (finger travel
@@ -73,9 +73,17 @@ with an explicit, simple effort model and estimate its data from a Turkish
 corpus with a train/test split. (ii) We implement and compare five methods on
 it, from the Hungarian algorithm on the linear part to robust tabu search, and
 report a lower bound. (iii) We verify the heuristics against the exact optimum
-on sub-instances, and (iv) measure how robust the optimized layout is to the
-choice of the model weights. All code and data are available at \repo{}, and every number
-in this paper is produced by it.
+on sub-instances and against an exact MILP solver, and show where the MILP
+stops being practical. (iv) We test the result for robustness: repeated
+train/test splits, bootstrap intervals and different model weights. (v) We
+add a relearning penalty that shows how few moved keys give most of the gain,
+and (vi) we fit the weights of the effort model to 1.2 million measured
+keystroke intervals, which tells how large the gain is in milliseconds.
+
+Section~II reviews related work, Section~III states the model, Section~IV the
+methods, Section~V the setup, Section~VI the results, and Section~VII the
+limitations. All code and data are available at \repo{}, and every number in
+this paper is produced by it.
 
 % ==========================================================================
 \section{Related Work}
@@ -272,7 +280,8 @@ participant's median IKI so that fast and slow typists count equally. This
 gives \tyPairs\,M intervals; their median per key pair is the data of the fit
 in Section~\ref{sec:measured}.
 
-\emph{Hardware and software.} A Windows~11 laptop, Python~\python{}, NumPy,
+\emph{Hardware and software.} A Windows~11 laptop with an Intel Core
+i5-12500H CPU, Python~\python{}, NumPy,
 SciPy (\emph{linear\_sum\_assignment})~\cite{virtanen2020}, single thread.
 
 % ==========================================================================
@@ -292,7 +301,7 @@ per run.}
 \includegraphics[width=\textwidth]{layouts.pdf}
 \caption{Turkish-Q, Turkish-F and the optimized layout. Colour and small
 numbers: letter frequency [\%]. Short dark bars mark the home keys of the
-eight fingers. Effort measured on held-out text.}
+eight fingers. Number in each title: effort per keystroke on held-out text.}
 \label{fig:layouts}
 \end{figure*}
 
@@ -323,7 +332,7 @@ only the best of \lsStarts{} starts finds the best layout.
 Over \runs{} runs, SA reached a mean of \saMean{} ($\sigma=\saStd$) and RoTS
 \tsMean{} ($\sigma=\tsStd$); \saHits{} SA runs and \tsHits{} RoTS runs found
 the best known value, and every RoTS run ended within \tsWorstGap\% of it. RoTS is
-thus the most reliable method per unit of time. The ablation shows why:
+thus the most reliable of the two metaheuristics, at a quarter of the time of SA. The ablation shows why:
 without the long-term diversification rule, RoTS averages \ndMean{}
 ($\sigma=\ndStd$) and never finds the best layout (best run \ndBestGap\%
 above it). Short-term tabu rules alone let the search cycle in one region of
@@ -382,11 +391,29 @@ time of one RoTS run. The MILP stops at the time limit from $n=\milpFirstFail$.}
 \input{generated/metrics.tex}
 \end{table}
 
-The optimized layout (Fig.~\ref{fig:layouts}) is
-\begin{center}\small
-\optTop\\ \optHome\\ \optBottom
-\end{center}
-Table~\ref{tab:metrics} explains the gain. Same-finger bigrams drop from
+\begin{table}[t]
+\caption{Layouts found, top, home and bottom row.}
+\label{tab:layouts}
+\centering\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Optimized & \optTop\\
+(default weights) & \optHome\\
+ & \optBottom\\
+\midrule
+Turkish-F with & \famTop\\
+\famFEightMoved{} symbols moved & \famHome\\
+ & \famBottom\\
+\midrule
+Optimized & \fitTop\\
+(measured weights) & \fitHome\\
+ & \fitBottom\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The optimized layout is shown in Fig.~\ref{fig:layouts} and
+Table~\ref{tab:layouts}. Table~\ref{tab:metrics} explains the gain. Same-finger bigrams drop from
 \sfbF\% (F) and \sfbQ\% (Q) to \sfbOpt\%, hand alternation changes from
 \altF\% (F) to \altOpt\%, and the home row carries \homeOpt\% of keystrokes
 against \homeF\% (F) and \homeQ\% (Q). Turkish-F already does many things
@@ -400,11 +427,8 @@ Fig.~\ref{fig:pareto} shows the effort when only a limited number of symbols
 may move. The curve from Turkish-F is steep at first: moving 5 symbols gives
 \famFFive\% of the total possible gain, 10 symbols give \famFTen\% (a
 \famFTenImp\% reduction of effort), and \famFNinety{} symbols are enough for
-90\%. For example, moving only \famFEightMoved{} symbols of Turkish-F gives
-\begin{center}\small
-\famTop\\ \famHome\\ \famBottom
-\end{center}
-with \famFEightImp\% less effort than Turkish-F. From Turkish-Q, 10 moved
+90\%. For example, moving only \famFEightMoved{} symbols of Turkish-F
+(Table~\ref{tab:layouts}) gives \famFEightImp\% less effort than Turkish-F. From Turkish-Q, 10 moved
 symbols already save \famQTenImp\%. This gives a practical answer to the
 learning-cost objection: most of the gain comes from a few moves.
 
@@ -458,14 +482,16 @@ same-hand (\tyCSameHand\,ms [\tyCSameHandLo, \tyCSameHandHi]) and row-jump
 their intervals include zero. In 10-fold cross-validation the model explains
 $R^2=\tyRtwoFull$ of the variance across key pairs, against \tyRtwoDef{} with
 our hand-set weights and \tyRtwoCtl{} with the controls alone, so the model
-structure captures real typing cost. The measured weights differ from ours:
-relative to travel, same-hand transitions cost \tyRelSH{} (we used 0.3) and
-same-finger \tyRelSF{} (we used 3). Hand alternation matters more than we
-assumed.
+structure captures real typing cost. The measured weights differ from ours in one
+clear way: a same-hand transition costs \tyRatioSHSF{} times the same-finger
+coefficient, while our default weights use $0.3/3=0.1$. Hand alternation
+therefore matters more than we assumed. (We do not compare with the travel
+weight, whose interval includes zero.)
 
 With the measured weights in milliseconds, the objective \eqref{eq:obj}
 becomes the layout-dependent part of the predicted IKI. Re-optimizing gives a
-layout that differs from our main layout in \tyMoved{} symbols. On held-out
+layout (Table~\ref{tab:layouts}, bottom) that differs from our main layout in
+\tyMoved{} symbols. On held-out
 Turkish text its layout-dependent time is \tyMsFit\,ms per keystroke, against
 \tyMsDef\,ms for our main layout (\tyDefWorse\% more), \tyMsF\,ms for
 Turkish-F and \tyMsQ\,ms for Turkish-Q. The ranking of the layouts is the same
@@ -493,7 +519,11 @@ metaheuristics whose design follows from the structure of the problem: a
 permutation search space, an exchange neighbourhood and $O(n)$ move
 evaluation. Robust tabu search and simulated annealing agree on a layout that
 reduces modelled effort by \impF\% compared with Turkish-F, and the reduction
-holds on held-out text and under different weights.
+holds on held-out text, over repeated splits and under different weights.
+Moving only ten symbols of Turkish-F gives \famFTen\% of this gain. An exact
+MILP confirms the heuristics up to $n=\milpMaxSolved$ but is no alternative at
+$n=34$. Measured keystroke data support the structure of the model, but put
+the speed gain over Turkish-F at about \tySaveFpct\%.
 
 The result must be read with its limits in mind. (i) \emph{The model is a
 proxy.} Measured typing data support its structure, but the predicted speed-up

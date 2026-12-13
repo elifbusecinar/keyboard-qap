@@ -133,7 +133,8 @@ nums.update({"tyParticipants": f"{int(T['participants']):,}".replace(",", "{,}")
              "tySaveQpct": f"{100 * (ms['Turkish-Q'] - ms['opt. fitted weights']) / med:.1f}",
              "tyDefWorse": f"{100 * (ms['opt. default weights'] - ms['opt. fitted weights']) / ms['opt. fitted weights']:.0f}",
              "tyMoved": T["moved_vs_default_opt"],
-             "tyRelSH": f"{T['fitted_relative']['same_hand']:.1f}", "tyRelSF": f"{T['fitted_relative']['same_finger']:.1f}"})
+             "tyRelSH": f"{T['fitted_relative']['same_hand']:.1f}", "tyRelSF": f"{T['fitted_relative']['same_finger']:.1f}",
+             "tyRatioSHSF": f"{cm['same_hand'] / cm['same_finger']:.2f}"})
 for f_ in ("travel", "pinky", "ring", "same_finger", "same_hand", "row_jump"):
     key = "".join(x.capitalize() for x in f_.split("_"))
     nums[f"tyC{key}"] = f"{cm[f_]:.1f}"

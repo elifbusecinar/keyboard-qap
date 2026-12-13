@@ -65,13 +65,34 @@ def draw_keyboard(ax, p, u, title):
         ax.add_patch(plt.Rectangle((x + 0.04, y + 0.04), 0.92, 0.92, facecolor=cmap(lvl),
                                    edgecolor="#333333", lw=0.5))
         if r == 1 and c in (0, 1, 2, 3, 6, 7, 8, 9):  # home key of a finger
-            ax.plot([x + 0.3, x + 0.7], [y + 0.1, y + 0.1], color="#1f3b73", lw=1.2)
+            ax.plot([x + 0.3, x + 0.7], [y + 0.1, y + 0.1], color="#1f3b73", lw=1.0, solid_capstyle="butt")
         tc = "white" if lvl > 0.7 else "black"
-        ax.text(x + 0.5, y + 0.58, tr_upper(sym) if sym not in ".," else sym, ha="center", va="center",
-                fontsize=9, fontweight="bold", color=tc)
-        ax.text(x + 0.5, y + 0.25, f"{100 * f:.1f}", ha="center", va="center", fontsize=4.5, color=tc)
+        ax.text(x + 0.5, y + 0.64, tr_upper(sym) if sym not in ".," else sym, ha="center", va="center",
+                fontsize=6.5, fontweight="bold", color=tc)
+        ax.text(x + 0.5, y + 0.3, f"{100 * f:.1f}", ha="center", va="center", fontsize=3.8, color=tc)
     ax.set_xlim(-0.1, 12.4); ax.set_ylim(-2.1, 1.1); ax.set_aspect("equal"); ax.axis("off")
     ax.set_title(title, fontsize=8.5, loc="left")
+
+
+def plot_layouts(pq, pf, p_opt, u_tr, q_te):
+    """Fig. 1: the three layouts side by side; titles give the effort on held-out text."""
+    fig, axs = plt.subplots(1, 3, figsize=(7.16, 1.45))
+    fig.subplots_adjust(wspace=0.05)
+    for ax, (n, p) in zip(axs, (("Turkish-Q", pq), ("Turkish-F", pf), ("Optimized (this work)", p_opt))):
+        draw_keyboard(ax, p, u_tr, f"{n}: {q_te.cost(p):.3f}")
+    fig.savefig(FIG / "layouts.pdf"); fig.savefig(FIG / "layouts.png"); plt.close(fig)
+
+
+def layouts_figure_only():
+    """Redraw Fig. 1 from results/results.json without rerunning the solvers."""
+    import json
+    R = json.loads((RES / "results.json").read_text(encoding="utf-8"))
+    _, train, test = split_corpus()
+    u_tr, _ = ngram_counts(train)
+    u_te, B_te = ngram_counts(test)
+    q_te = build_qap(u_te, B_te, Weights())
+    plot_layouts(layout_to_perm(LAYOUTS["Turkish-Q"]), layout_to_perm(LAYOUTS["Turkish-F"]),
+                 layout_to_perm(R["best_layout"]), u_tr, q_te)
 
 
 # --------------------------------------------------------------------------- main
@@ -189,13 +210,7 @@ def main():
     print("sensitivity done")
 
     # ---- figures ------------------------------------------------------------------------
-    fig, axs = plt.subplots(1, 3, figsize=(7.16, 1.45))
-    fig.subplots_adjust(wspace=0.05)
-    for ax, (n, p) in zip(axs, (("Turkish-Q", pq), ("Turkish-F", pf), ("Optimized (this work)", p_opt))):
-        key = "Optimized" if n.startswith("Opt") else n
-        draw_keyboard(ax, p, u_tr, f"{n}: {q_te.cost(p):.3f} effort/keystroke")
-        del key
-    fig.savefig(FIG / "layouts.pdf"); fig.savefig(FIG / "layouts.png"); plt.close(fig)
+    plot_layouts(pq, pf, p_opt, u_tr, q_te)
 
     fig, ax = plt.subplots(figsize=(3.5, 2.0))
     T_sa = np.mean([r["time"] for r in sa_runs]); T_ts = np.mean([r["time"] for r in ts_runs])
@@ -255,4 +270,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--layouts-figure" in sys.argv:
+        layouts_figure_only()
+    else:
+        main()
